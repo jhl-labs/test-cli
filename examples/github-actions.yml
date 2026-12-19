@@ -15,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # If your project needs a language toolchain, set it up first, e.g.:
-      # - uses: actions/setup-go@v5
-      # - uses: actions/setup-node@v4
-      # - uses: actions/setup-python@v5
+      # - uses: actions/setup-go@v7
+      # - uses: actions/setup-node@v7
+      # - uses: actions/setup-python@v7
 
       - name: Run standardized tests & coverage
         id: tests
@@ -38,7 +38,7 @@ jobs:
 
       - name: Publish HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-report
           path: reports/test
