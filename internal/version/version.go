@@ -24,32 +24,40 @@ var (
 // (notably `go install module@version`) from what the Go toolchain embeds.
 // Values injected with -ldflags always win.
 func init() {
-	if info, ok := debug.ReadBuildInfo(); ok {
-		if Version == "" && info.Main.Version != "(devel)" {
-			Version = info.Main.Version
+	info, _ := debug.ReadBuildInfo()
+	Version, Commit, Date = resolve(Version, Commit, Date, info)
+}
+
+// resolve applies the build-info and placeholder fallbacks to any value that
+// was not injected.
+func resolve(version, commit, date string, info *debug.BuildInfo) (string, string, string) {
+	if info != nil {
+		if version == "" && info.Main.Version != "(devel)" {
+			version = info.Main.Version
 		}
 		for _, setting := range info.Settings {
 			switch setting.Key {
 			case "vcs.revision":
-				if Commit == "" && len(setting.Value) >= 7 {
-					Commit = setting.Value[:7]
+				if commit == "" && len(setting.Value) >= 7 {
+					commit = setting.Value[:7]
 				}
 			case "vcs.time":
-				if Date == "" {
-					Date = setting.Value
+				if date == "" {
+					date = setting.Value
 				}
 			}
 		}
 	}
-	if Version == "" {
-		Version = "dev"
+	if version == "" {
+		version = "dev"
 	}
-	if Commit == "" {
-		Commit = "unknown"
+	if commit == "" {
+		commit = "unknown"
 	}
-	if Date == "" {
-		Date = "unknown"
+	if date == "" {
+		date = "unknown"
 	}
+	return version, commit, date
 }
 
 // Short returns just the semantic version, e.g. "v1.2.3" or "dev".

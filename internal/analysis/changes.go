@@ -3,6 +3,7 @@ package analysis
 import (
 	"bytes"
 	"fmt"
+	"go/build"
 	"io"
 	"math"
 	"os"
@@ -336,6 +337,9 @@ func coverageExpected(root, path, language string) bool {
 	if err != nil {
 		return true
 	}
+	if language == "go" && goFileExcludedFromBuild(path, data) {
+		return false
+	}
 	inBlockComment := false
 	for _, raw := range strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
 		line := strings.TrimSpace(raw)
@@ -366,6 +370,19 @@ func coverageExpected(root, path, language string) bool {
 		}
 	}
 	return false
+}
+
+// goFileExcludedFromBuild reports whether a Go file is compiled out on the
+// platform running the analysis, by filename suffix (_windows.go) or //go:build
+// constraint. The coverage profile was produced by this toolchain, so such a
+// file is legitimately absent from it rather than missing evidence.
+func goFileExcludedFromBuild(path string, data []byte) bool {
+	ctxt := build.Default
+	ctxt.OpenFile = func(string) (io.ReadCloser, error) {
+		return io.NopCloser(bytes.NewReader(data)), nil
+	}
+	match, err := ctxt.MatchFile(filepath.Dir(path), filepath.Base(path))
+	return err == nil && !match
 }
 
 func readSourceWithinRoot(root, relative string) ([]byte, error) {

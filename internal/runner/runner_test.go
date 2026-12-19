@@ -342,3 +342,24 @@ func TestRunStopsWhenContextIsCancelled(t *testing.T) {
 		t.Errorf("err = %v, want interruption", err)
 	}
 }
+
+// End to end through the real Go toolchain: stdout is captured as the test
+// artifact and a compile error surfaces as an actionable case message.
+func TestRunGoAdapterSurfacesBuildFailure(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/broken\n\ngo 1.24\n")
+	writeFile(t, filepath.Join(root, "broken.go"), "package broken\n\nfunc F() int { return undefinedThing }\n")
+	writeFile(t, filepath.Join(root, "broken_test.go"), "package broken\n\nimport \"testing\"\n\nfunc TestF(t *testing.T) { F() }\n")
+	rep, err := Run(context.Background(), Options{
+		Root: root, OutDir: filepath.Join(root, "reports"), Languages: []string{"go"}, Config: config.Default(), Timeout: 2 * time.Minute,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Test.Summary.Errors != 1 || len(rep.Test.Suites) != 1 {
+		t.Fatalf("summary = %+v suites = %+v", rep.Test.Summary, rep.Test.Suites)
+	}
+	if c := rep.Test.Suites[0].Cases[0]; !strings.HasPrefix(c.Message, "build failed: ") || !strings.Contains(c.Detail, "undefinedThing") {
+		t.Errorf("case = %+v", c)
+	}
+}

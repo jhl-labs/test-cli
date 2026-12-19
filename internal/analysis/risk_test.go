@@ -144,3 +144,16 @@ func TestFindCoverageRejectsAmbiguousSuffixMatches(t *testing.T) {
 		t.Error("ambiguous suffix must not match an arbitrary file")
 	}
 }
+
+func TestCoverageNotExpectedForGoFilesExcludedFromBuild(t *testing.T) {
+	root := t.TempDir()
+	body := "package p\n\nfunc F() int { return 1 }\n"
+	writeFile(t, filepath.Join(root, "always.go"), body)
+	writeFile(t, filepath.Join(root, "never.go"), "//go:build testcli_never_set\n\n"+body)
+	writeFile(t, filepath.Join(root, "x_plan9.go"), body)
+	for name, want := range map[string]bool{"always.go": true, "never.go": false, "x_plan9.go": false} {
+		if got := coverageExpected(root, name, "go"); got != want {
+			t.Errorf("coverageExpected(%s) = %v, want %v", name, got, want)
+		}
+	}
+}
