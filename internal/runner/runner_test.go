@@ -8,9 +8,11 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jhl-labs/test-cli/internal/config"
 	"github.com/jhl-labs/test-cli/internal/lang"
+	"github.com/jhl-labs/test-cli/internal/model"
 )
 
 func writeFile(t *testing.T, path, content string) {
@@ -264,5 +266,79 @@ func TestRunSurfacesCommandFailureWhenArtifactsLookPassing(t *testing.T) {
 	}
 	if rep.Test.Summary.Errors != 1 || rep.Test.Summary.Passing() {
 		t.Fatalf("command failure was hidden by passing artifact: %+v", rep.Test.Summary)
+	}
+}
+
+func TestAlignCoveragePathsVerifiesAgainstRoot(t *testing.T) {
+	root := t.TempDir()
+	root, _ = filepath.EvalSymlinks(root)
+	writeFile(t, filepath.Join(root, "src", "pkg", "mod.py"), "x = 1\n")
+	writeFile(t, filepath.Join(root, "top.py"), "x = 1\n")
+	files := []model.FileCoverage{
+		{Path: filepath.ToSlash(filepath.Join(root, "src", "pkg", "mod.py"))}, // absolute beneath root
+		{Path: "mod.py"},                         // relative to a Cobertura <source>
+		{Path: "top.py"},                         // already repository-relative
+		{Path: "github.com/o/r/internal/x.go"},   // unverifiable: untouched
+		{Path: "/somewhere/else/ci/checkout.py"}, // foreign absolute: untouched
+	}
+	alignCoveragePaths(files, []string{"/not/on/this/machine", filepath.Join(root, "src", "pkg")}, root)
+	want := []string{"src/pkg/mod.py", "src/pkg/mod.py", "top.py", "github.com/o/r/internal/x.go", "/somewhere/else/ci/checkout.py"}
+	for i, w := range want {
+		if files[i].Path != w {
+			t.Errorf("files[%d].Path = %q, want %q", i, files[i].Path, w)
+		}
+	}
+}
+
+func TestRunReportsCommandTimeoutWithoutHangingOnChildren(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("test helper uses a POSIX shell script")
+	}
+	root := t.TempDir()
+	out := filepath.Join(root, "reports")
+	script := filepath.Join(root, "slow-test-command")
+	// The children inherit the output pipe and used to outlive the killed
+	// shell, blocking the runner until they exited on their own.
+	writeFile(t, script, "#!/bin/sh\nprintf '%s\\n' '<testsuite name=\"s\"><testcase name=\"ok\"/></testsuite>' > \"$1/junit.xml\"\nsleep 20 &\nsleep 20\n")
+	if err := os.Chmod(script, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Default()
+	cfg.Commands = map[string][][]string{"python": {{script, "{out}"}}}
+	previousDelay := commandWaitDelay
+	commandWaitDelay = 200 * time.Millisecond
+	defer func() { commandWaitDelay = previousDelay }()
+	started := time.Now()
+	rep, err := Run(context.Background(), Options{
+		Root: root, OutDir: out, Languages: []string{"python"}, Config: cfg, Timeout: 2 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(started); elapsed > 10*time.Second {
+		t.Errorf("runner waited %s for the command's child processes", elapsed)
+	}
+	if rep.Test.Summary.Errors != 1 || !strings.Contains(strings.Join(rep.Messages, "\n"), "timed out after 2s") {
+		t.Errorf("timeout not surfaced: summary %+v messages %q", rep.Test.Summary, rep.Messages)
+	}
+}
+
+func TestRunStopsWhenContextIsCancelled(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("test helper uses a POSIX shell script")
+	}
+	root := t.TempDir()
+	script := filepath.Join(root, "cmd")
+	writeFile(t, script, "#!/bin/sh\nexit 0\n")
+	if err := os.Chmod(script, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Default()
+	cfg.Commands = map[string][][]string{"python": {{script}}}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := Run(ctx, Options{Root: root, OutDir: filepath.Join(root, "reports"), Languages: []string{"python"}, Config: cfg})
+	if err == nil || !strings.Contains(err.Error(), "interrupted") {
+		t.Errorf("err = %v, want interruption", err)
 	}
 }

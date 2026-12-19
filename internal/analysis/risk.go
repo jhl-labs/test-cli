@@ -23,7 +23,10 @@ func analyzeRisk(r *model.Report, root string, stats []sourceFileStat) *model.Ri
 	if root == "" || len(stats) == 0 {
 		return nil
 	}
-	out, err := gitOutput(root, "log", fmt.Sprintf("--since=%d.days", ChurnWindowDays), "--name-only", "--pretty=format:")
+	// --relative reports paths relative to root (not the repository top level)
+	// and drops commits' files outside it, so churn lines up with scanned
+	// source paths when the target is a subdirectory of a monorepo.
+	out, err := gitOutput(root, "-c", "core.quotePath=false", "log", fmt.Sprintf("--since=%d.days", ChurnWindowDays), "--name-only", "--relative", "--pretty=format:")
 	if err != nil {
 		return nil
 	}
@@ -35,8 +38,13 @@ func analyzeRisk(r *model.Report, root string, stats []sourceFileStat) *model.Ri
 		}
 	}
 	coverage := map[string]model.FileCoverage{}
+	coveragePaths := make([]string, 0, len(r.Coverage.Files))
 	for _, f := range r.Coverage.Files {
-		coverage[filepath.ToSlash(f.Path)] = f
+		path := filepath.ToSlash(f.Path)
+		if _, dup := coverage[path]; !dup {
+			coveragePaths = append(coveragePaths, path)
+		}
+		coverage[path] = f
 	}
 
 	files := make([]model.RiskFile, 0, len(stats))
@@ -45,7 +53,7 @@ func analyzeRisk(r *model.Report, root string, stats []sourceFileStat) *model.Ri
 			continue
 		}
 		pct := 0.0
-		if fc, ok := findCoverage(coverage, s.Path); ok && fc.Lines.Total > 0 {
+		if fc, ok := findCoverage(coverage, coveragePaths, s.Path); ok && fc.Lines.Total > 0 {
 			pct = fc.Lines.Pct
 		}
 		files = append(files, model.RiskFile{Path: s.Path, Language: s.Language, Churn: churn[s.Path], Complexity: s.Complexity, CoveragePct: pct})
@@ -73,22 +81,30 @@ func analyzeRisk(r *model.Report, root string, stats []sourceFileStat) *model.Ri
 }
 
 // findCoverage matches a scanned source path against coverage report paths,
-// tolerating coverage paths that carry extra leading directories.
-func findCoverage(coverage map[string]model.FileCoverage, path string) (model.FileCoverage, bool) {
+// tolerating coverage paths that carry extra leading directories. A suffix
+// match is accepted only when it is unambiguous; guessing between two
+// same-named files would attribute one file's coverage to the other.
+func findCoverage(coverage map[string]model.FileCoverage, paths []string, path string) (model.FileCoverage, bool) {
 	if fc, ok := coverage[path]; ok {
 		return fc, true
 	}
-	for cp, fc := range coverage {
+	match, matches := "", 0
+	for _, cp := range paths {
 		if strings.HasSuffix(cp, "/"+path) || strings.HasSuffix(path, "/"+cp) {
-			return fc, true
+			match = cp
+			matches++
 		}
+	}
+	if matches == 1 {
+		return coverage[match], true
 	}
 	return model.FileCoverage{}, false
 }
 
-// rankPercentiles converts each value to its rank percentile in (0,1], with
-// ties sharing the same percentile. A file with the lowest churn still gets a
-// small non-zero percentile so multiplication does not zero out every score.
+// rankPercentiles converts each value to its rank percentile in (0,1]. Ties
+// share the percentile of their lowest rank, so the files with the least churn
+// (including the common case of many never-changed files) get a small non-zero
+// value instead of being promoted by the size of their tie group.
 func rankPercentiles(files []model.RiskFile, value func(model.RiskFile) float64) []float64 {
 	n := len(files)
 	sorted := make([]float64, n)
@@ -98,10 +114,8 @@ func rankPercentiles(files []model.RiskFile, value func(model.RiskFile) float64)
 	sort.Float64s(sorted)
 	out := make([]float64, n)
 	for i, f := range files {
-		v := value(f)
-		// count of values <= v
-		rank := sort.SearchFloat64s(sorted, v+1e-9)
-		out[i] = float64(rank) / float64(n)
+		below := sort.SearchFloat64s(sorted, value(f)) // count of values < v
+		out[i] = float64(below+1) / float64(n)
 	}
 	return out
 }

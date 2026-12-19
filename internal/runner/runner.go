@@ -6,12 +6,14 @@
 package runner
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -76,6 +78,9 @@ func Run(ctx context.Context, opts Options) (*model.Report, error) {
 	}
 	var languagesWithoutTests []string
 	for _, a := range adapters {
+		if err := ctx.Err(); err != nil && !opts.NoRun {
+			return nil, fmt.Errorf("run interrupted: %w", err)
+		}
 		rawDir := filepath.Join(rawRoot, a.Name)
 		if err := os.MkdirAll(rawDir, 0o755); err != nil {
 			return nil, err
@@ -97,6 +102,10 @@ func Run(ctx context.Context, opts Options) (*model.Report, error) {
 		var commandFailures []string
 		if !opts.NoRun {
 			commandFailures = runCommands(ctx, a, opts, rawDir, logf)
+			if err := ctx.Err(); err != nil {
+				// Partial artifacts from a cancelled command are not evidence.
+				return nil, fmt.Errorf("run interrupted: %w", err)
+			}
 		}
 
 		testFiles := lang.FindArtifacts(a.TestGlobs, rawDir, opts.Root, excluded)
@@ -140,11 +149,13 @@ func Run(ctx context.Context, opts Options) (*model.Report, error) {
 			languagesWithoutTests = append(languagesWithoutTests, a.Name)
 		}
 		for _, cf := range covFiles {
-			files, format, err := ingest.LoadCoverage(cf, a.Name)
+			artifact, err := ingest.LoadCoverageArtifact(cf, a.Name)
 			if err != nil {
 				report.Messages = append(report.Messages, fmt.Sprintf("%s: skipped coverage %s (%v)", a.Name, filepath.Base(cf), err))
 				continue
 			}
+			files, format := artifact.Files, artifact.Format
+			alignCoveragePaths(files, artifact.SourceRoots, opts.Root)
 			logf("  %s: parsed %d file(s) from %s [%s]", a.Name, len(files), filepath.Base(cf), format)
 			report.Coverage.Files = append(report.Coverage.Files, files...)
 			langSet[a.Name] = true
@@ -221,8 +232,10 @@ func runCommands(ctx context.Context, a *lang.Adapter, opts Options, rawDir stri
 		}
 		logf("  %s: $ %s", a.Name, shellJoin(args))
 
-		cctx := ctx
-		var cancel context.CancelFunc
+		if ctx.Err() != nil {
+			break
+		}
+		cctx, cancel := ctx, context.CancelFunc(func() {})
 		if opts.Timeout > 0 {
 			cctx, cancel = context.WithTimeout(ctx, opts.Timeout)
 		}
@@ -231,41 +244,113 @@ func runCommands(ctx context.Context, a *lang.Adapter, opts Options, rawDir stri
 		c.Env = os.Environ()
 		// jest-junit honors JEST_JUNIT_OUTPUT_DIR/FILE.
 		c.Env = append(c.Env, "JEST_JUNIT_OUTPUT_DIR="+rawDir, "JEST_JUNIT_OUTPUT_FILE="+filepath.Join(rawDir, "junit.xml"))
+		// A descendant that escapes the process group (or any child on platforms
+		// without one) can keep the output pipes open; without a bound, Wait
+		// would block on it long after the timeout fired.
+		c.WaitDelay = commandWaitDelay
+		isolateProcessGroup(c)
 
+		var out []byte
+		var err error
 		if cmd.Stdout != "" {
-			f, err := os.Create(filepath.Join(rawDir, cmd.Stdout))
-			if err == nil {
+			// Stdout is the artifact; keep stderr for diagnostics because some
+			// failures (bad flags, missing modules) are reported only there.
+			var stderr bytes.Buffer
+			var f *os.File
+			if f, err = os.Create(filepath.Join(rawDir, cmd.Stdout)); err == nil {
 				c.Stdout = f
-				c.Stderr = io.Discard
+				c.Stderr = &stderr
 				err = c.Run()
-				f.Close()
+				if closeErr := f.Close(); err == nil {
+					err = closeErr
+				}
 			}
-			if err != nil {
-				logf("  %s: command exited with error (%v) — continuing to ingest artifacts", a.Name, err)
-				failures = append(failures, err.Error())
-			}
+			out = stderr.Bytes()
 		} else {
-			out, err := c.CombinedOutput()
+			out, err = c.CombinedOutput()
 			if len(out) > 0 && opts.Log != nil {
 				// Echo a trimmed tail so CI logs show test framework output.
 				opts.Log.Write(trimTail(out, 4000))
 			}
-			if err != nil {
-				logf("  %s: command exited with error (%v) — continuing to ingest artifacts", a.Name, err)
-				detail := strings.TrimSpace(string(trimTail(out, 500)))
-				if detail == "" {
-					detail = err.Error()
-				} else {
-					detail = err.Error() + ": " + detail
-				}
-				failures = append(failures, detail)
-			}
 		}
-		if cancel != nil {
-			cancel()
+		timedOut := opts.Timeout > 0 && cctx.Err() == context.DeadlineExceeded && ctx.Err() == nil
+		cancel()
+		if ctx.Err() != nil {
+			break // interrupted: Run reports it; the exit status is noise
+		}
+		if err != nil {
+			reason := err.Error()
+			if timedOut {
+				reason = fmt.Sprintf("timed out after %s", opts.Timeout)
+			}
+			logf("  %s: command exited with error (%s) — continuing to ingest artifacts", a.Name, reason)
+			if detail := strings.TrimSpace(string(trimTail(out, 500))); detail != "" {
+				reason += ": " + detail
+			}
+			failures = append(failures, reason)
 		}
 	}
 	return failures
+}
+
+// commandWaitDelay bounds how long a finished or killed command may keep its
+// output pipes open through orphaned child processes. It is a variable only so
+// tests can shorten it.
+var commandWaitDelay = 10 * time.Second
+
+// alignCoveragePaths rewrites coverage paths to be repository-relative when
+// that can be verified on disk, so reports, heatmaps, and changed-line analysis
+// agree on one spelling. Two cases are handled: absolute paths beneath root,
+// and (Cobertura) filenames relative to a <source> directory beneath root, as
+// coverage.py emits for `--cov=<package>`. Paths that cannot be verified, such
+// as artifacts produced on another machine, are left untouched.
+func alignCoveragePaths(files []model.FileCoverage, sourceRoots []string, root string) {
+	if root == "" || len(files) == 0 {
+		return
+	}
+	rootAbs, err := filepath.Abs(root)
+	if err != nil {
+		return
+	}
+	if resolved, err := filepath.EvalSymlinks(rootAbs); err == nil {
+		rootAbs = resolved
+	}
+	relative := func(candidate string) (string, bool) {
+		resolved, err := filepath.EvalSymlinks(candidate)
+		if err != nil {
+			return "", false
+		}
+		if info, err := os.Stat(resolved); err != nil || !info.Mode().IsRegular() {
+			return "", false
+		}
+		rel, err := filepath.Rel(rootAbs, resolved)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return "", false
+		}
+		return filepath.ToSlash(rel), true
+	}
+	for i := range files {
+		native := filepath.FromSlash(files[i].Path)
+		if filepath.IsAbs(native) {
+			if rel, ok := relative(native); ok {
+				files[i].Path = rel
+			}
+			continue
+		}
+		if _, ok := relative(filepath.Join(rootAbs, native)); ok {
+			continue // already repository-relative
+		}
+		for _, source := range sourceRoots {
+			base := filepath.FromSlash(source)
+			if !filepath.IsAbs(base) {
+				base = filepath.Join(rootAbs, base)
+			}
+			if rel, ok := relative(filepath.Join(base, native)); ok {
+				files[i].Path = path.Clean(rel)
+				break
+			}
+		}
+	}
 }
 
 func ingestExplicit(report *model.Report, opts Options, logf func(string, ...any), langSet map[string]bool) {
@@ -293,11 +378,13 @@ func ingestExplicit(report *model.Report, opts Options, logf func(string, ...any
 	}
 	for _, cf := range uniquePaths(opts.IngestCoverage) {
 		hint := firstNonEmptyLanguage(explicitHint, artifactPathLanguage(cf))
-		files, format, err := ingest.LoadCoverage(cf, hint)
+		artifact, err := ingest.LoadCoverageArtifact(cf, hint)
 		if err != nil {
 			report.Messages = append(report.Messages, fmt.Sprintf("ingest %s: %v", cf, err))
 			continue
 		}
+		files, format := artifact.Files, artifact.Format
+		alignCoveragePaths(files, artifact.SourceRoots, opts.Root)
 		switch format {
 		case ingest.FormatGoCover:
 			hint = "go"
@@ -358,7 +445,7 @@ func artifactPathLanguage(path string) string {
 		"java": "java", "kotlin": "java",
 	}
 	normalized := filepath.ToSlash(filepath.Clean(path))
-	for _, part := range strings.Split(normalized, "/") {
+	for part := range strings.SplitSeq(normalized, "/") {
 		if language := aliases[strings.ToLower(part)]; language != "" {
 			return language
 		}

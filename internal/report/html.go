@@ -603,7 +603,7 @@ func readSource(root, path string) []string {
 		return nil
 	}
 	segments := strings.Split(filepath.ToSlash(path), "/")
-	for i := 0; i < len(segments); i++ {
+	for i := range segments {
 		rel := strings.Join(segments[i:], "/")
 		candidate := filepath.Join(rootAbs, filepath.FromSlash(rel))
 		if !pathWithinRoot(rootAbs, candidate) {

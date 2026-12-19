@@ -3,6 +3,7 @@ package ingest
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/jhl-labs/test-cli/internal/model"
@@ -418,5 +419,89 @@ func TestCoverageParsersIgnoreMalformedLineEvidence(t *testing.T) {
 	}
 	if len(files) != 1 || files[0].Lines.Total != 2 || files[0].Lines.Covered != 1 || files[0].Branches.Total != 0 {
 		t.Fatalf("malformed Cobertura entries affected metrics: %+v", files)
+	}
+}
+
+func TestParseGoJSONSurfacesBuildFailureDiagnostics(t *testing.T) {
+	// Go 1.24+ reports compiler output against an ImportPath and links it to the
+	// package through FailedBuild on the terminal event.
+	data := []byte(`{"ImportPath":"example.com/x/bad [example.com/x/bad.test]","Action":"build-output","Output":"# example.com/x/bad [example.com/x/bad.test]\n"}
+{"ImportPath":"example.com/x/bad [example.com/x/bad.test]","Action":"build-output","Output":"bad/bad.go:2:23: undefined: undefinedThing\n"}
+{"ImportPath":"example.com/x/bad [example.com/x/bad.test]","Action":"build-fail"}
+{"Action":"start","Package":"example.com/x/bad"}
+{"Action":"output","Package":"example.com/x/bad","Output":"FAIL\texample.com/x/bad [build failed]\n"}
+{"Action":"fail","Package":"example.com/x/bad","Elapsed":0,"FailedBuild":"example.com/x/bad [example.com/x/bad.test]"}`)
+	if DetectTestFormat(data) != FormatGoJSON {
+		t.Fatalf("format = %s, want go-json", DetectTestFormat(data))
+	}
+	suites, err := ParseGoJSON(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(suites) != 1 || len(suites[0].Cases) != 1 {
+		t.Fatalf("suites = %+v", suites)
+	}
+	c := suites[0].Cases[0]
+	if c.Status != model.StatusError || c.Message != "build failed: bad/bad.go:2:23: undefined: undefinedThing" {
+		t.Errorf("case = %+v", c)
+	}
+	if !strings.Contains(c.Detail, "undefined: undefinedThing") {
+		t.Errorf("detail lost compiler output: %q", c.Detail)
+	}
+}
+
+func TestDetectGoJSONToleratesLeadingNoise(t *testing.T) {
+	data := []byte("go: downloading example.com/dep v1.0.0\n\n{\"Action\":\"start\",\"Package\":\"p\"}\n")
+	if got := DetectTestFormat(data); got != FormatGoJSON {
+		t.Errorf("format = %s, want go-json", got)
+	}
+	if got := DetectTestFormat([]byte(`{"name":"not go test"}`)); got == FormatGoJSON {
+		t.Error("plain JSON must not be detected as go test output")
+	}
+}
+
+func TestParseJUnitToleratesReporterQuirks(t *testing.T) {
+	// Locale-formatted/empty durations and ANSI escapes (raw or as numeric
+	// references) are cosmetic; none may discard the file's results.
+	data := []byte("<testsuite name=\"s\" time=\"1,234.5\">" +
+		"<testcase name=\"a\" classname=\"c\" time=\"0,5\"><failure message=\"m\">x &#27;[31mred &#x1B;[0m \x1b[1mbold &#233;</failure></testcase>" +
+		"<testcase name=\"b\" classname=\"c\" time=\"\"/>" +
+		"<testcase name=\"c\" classname=\"c\" time=\"n/a\"/>" +
+		"</testsuite>")
+	suites, err := ParseJUnit(data, "java")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(suites) != 1 || len(suites[0].Cases) != 3 {
+		t.Fatalf("suites = %+v", suites)
+	}
+	s := suites[0]
+	if s.DurationMs != 1234500 || s.Cases[0].DurationMs != 500 || s.Cases[1].DurationMs != 0 || s.Cases[2].DurationMs != 0 {
+		t.Errorf("durations = %v / %v %v %v", s.DurationMs, s.Cases[0].DurationMs, s.Cases[1].DurationMs, s.Cases[2].DurationMs)
+	}
+	detail := s.Cases[0].Detail
+	if s.Cases[0].Status != model.StatusFailed || strings.ContainsRune(detail, 0x1b) || !strings.Contains(detail, "red") || !strings.Contains(detail, "é") {
+		t.Errorf("failure = %+v", s.Cases[0])
+	}
+}
+
+func TestCoberturaMergesEquivalentFilenamesAndExposesSources(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "coverage.xml")
+	doc := `<coverage version="7"><sources><source> /repo/src/pkg </source><source></source></sources><packages><package><classes>
+<class filename="./mod.py"><lines><line number="1" hits="1"/></lines></class>
+<class filename="mod.py"><lines><line number="2" hits="0"/></lines></class>
+</classes></package></packages></coverage>`
+	if err := os.WriteFile(path, []byte(doc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	artifact, err := LoadCoverageArtifact(path, "python")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if artifact.Format != FormatCobertura || len(artifact.Files) != 1 || artifact.Files[0].Path != "mod.py" || artifact.Files[0].Lines.Total != 2 {
+		t.Errorf("artifact = %+v", artifact)
+	}
+	if len(artifact.SourceRoots) != 1 || artifact.SourceRoots[0] != "/repo/src/pkg" {
+		t.Errorf("source roots = %q", artifact.SourceRoots)
 	}
 }

@@ -174,7 +174,9 @@ func (c Command) Render(out, root string) []string {
 	for i, a := range c.Args {
 		a = strings.ReplaceAll(a, "{out}", out)
 		a = strings.ReplaceAll(a, "{root}", root)
-		a = strings.ReplaceAll(a, "{python-cov-target}", pythonCoverageTarget(root))
+		if strings.Contains(a, "{python-cov-target}") {
+			a = strings.ReplaceAll(a, "{python-cov-target}", pythonCoverageTarget(root))
+		}
 		args[i] = a
 	}
 	return args
@@ -206,7 +208,7 @@ func pythonCoverageSourceFromPyproject(path string) string {
 	if len(match) < 2 {
 		return ""
 	}
-	for _, raw := range strings.Split(match[1], ",") {
+	for raw := range strings.SplitSeq(match[1], ",") {
 		source := strings.Trim(strings.TrimSpace(raw), `"'`)
 		if source != "" && source != "." && source != "tests" && !strings.HasPrefix(source, "tests/") {
 			return source

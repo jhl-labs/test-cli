@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/jhl-labs/test-cli/internal/analysis"
@@ -27,7 +29,7 @@ type stringList []string
 
 func (s *stringList) String() string { return strings.Join(*s, ",") }
 func (s *stringList) Set(v string) error {
-	for _, part := range strings.Split(v, ",") {
+	for part := range strings.SplitSeq(v, ",") {
 		if p := strings.TrimSpace(part); p != "" {
 			*s = append(*s, p)
 		}
@@ -259,7 +261,12 @@ func execute(args []string, stdout, stderr io.Writer, ingestMode, analyzeMode bo
 	}
 
 	fmt.Fprintf(logw, "test-cli %s — %s\n", version.Short(), root)
-	rep, err := runner.Run(context.Background(), opts)
+	// Ctrl-C / SIGTERM cancels the in-flight test command instead of orphaning
+	// it; a second signal restores default handling and terminates immediately.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	context.AfterFunc(ctx, stop)
+	rep, err := runner.Run(ctx, opts)
 	if err != nil {
 		fmt.Fprintf(stderr, "test-cli: %v\n", err)
 		return ExitRunFailure

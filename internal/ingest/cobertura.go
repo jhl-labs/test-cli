@@ -41,25 +41,41 @@ func looksLikeCobertura(data []byte) bool {
 
 // ParseCobertura parses a Cobertura XML document into per-file coverage.
 func ParseCobertura(data []byte, language string) ([]model.FileCoverage, error) {
+	files, _, err := parseCobertura(data, language)
+	return files, err
+}
+
+// parseCobertura additionally returns the document's <sources> roots. Tools
+// such as coverage.py emit class filenames relative to one of those roots
+// rather than to the repository, so callers that know the project root can use
+// them to recover repository-relative paths.
+func parseCobertura(data []byte, language string) ([]model.FileCoverage, []string, error) {
 	var root coberturaRoot
 	if err := xml.Unmarshal(data, &root); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if strings.EqualFold(root.Version, "gitops-quality-smoke") {
-		return nil, nil
+		return nil, nil, nil
+	}
+	var sources []string
+	for _, source := range root.Sources {
+		if source = strings.TrimSpace(source); source != "" {
+			sources = append(sources, source)
+		}
 	}
 	files := map[string]*model.FileCoverage{}
 	var order []string
 	for _, p := range root.Packages {
 		for _, c := range p.Classes {
-			if normalizePath(c.Filename) == "" {
+			name := normalizePath(c.Filename)
+			if name == "" {
 				continue
 			}
-			fc, ok := files[c.Filename]
+			fc, ok := files[name]
 			if !ok {
-				fc = &model.FileCoverage{Path: normalizePath(c.Filename), Language: language}
-				files[c.Filename] = fc
-				order = append(order, c.Filename)
+				fc = &model.FileCoverage{Path: name, Language: language}
+				files[name] = fc
+				order = append(order, name)
 			}
 			for _, ln := range c.Lines {
 				if ln.Number <= 0 {
@@ -82,7 +98,7 @@ func ParseCobertura(data []byte, language string) ([]model.FileCoverage, error) 
 	for _, k := range order {
 		out = append(out, *files[k])
 	}
-	return out, nil
+	return out, sources, nil
 }
 
 // parseConditionCoverage extracts "(covered/total)" from strings like
@@ -94,11 +110,11 @@ func parseConditionCoverage(s string) (covered, total int, ok bool) {
 		return 0, 0, false
 	}
 	frac := s[open+1 : close]
-	slash := strings.IndexByte(frac, '/')
-	if slash < 0 {
+	before, after, ok := strings.Cut(frac, "/")
+	if !ok {
 		return 0, 0, false
 	}
-	covered, coveredOK := parseNonNegativeInt(frac[:slash])
-	total, totalOK := parseNonNegativeInt(frac[slash+1:])
+	covered, coveredOK := parseNonNegativeInt(before)
+	total, totalOK := parseNonNegativeInt(after)
 	return covered, total, coveredOK && totalOK && total > 0 && covered <= total
 }

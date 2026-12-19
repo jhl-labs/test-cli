@@ -19,15 +19,29 @@ type goTestEvent struct {
 	Test    string    `json:"Test"`
 	Elapsed float64   `json:"Elapsed"`
 	Output  string    `json:"Output"`
+	// ImportPath and FailedBuild carry compiler diagnostics (Go 1.24+): build
+	// output is reported against an import path rather than a package, and the
+	// package's terminal "fail" event names the build that broke it.
+	ImportPath  string `json:"ImportPath"`
+	FailedBuild string `json:"FailedBuild"`
 }
 
 // looksLikeGoJSON reports whether data is a stream of go test -json events.
 func looksLikeGoJSON(data []byte) bool {
-	head := bytes.TrimSpace(data)
-	if len(head) == 0 || head[0] != '{' {
-		return false
+	// Tolerate a few leading non-JSON lines (toolchain download notices or
+	// wrapper banners) ahead of the first event.
+	head := data[:min(len(data), 4096)]
+	for i, line := range bytes.Split(head, []byte{'\n'}) {
+		if i >= 20 {
+			break
+		}
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 || line[0] != '{' {
+			continue
+		}
+		return bytes.Contains(line[:min(len(line), 400)], []byte(`"Action"`))
 	}
-	return bytes.Contains(head[:min(len(head), 200)], []byte(`"Action"`))
+	return false
 }
 
 // ParseGoJSON converts `go test -json` output into normalized suites, one suite
@@ -42,6 +56,8 @@ func ParseGoJSON(data []byte) ([]model.TestSuite, error) {
 	started := map[caseKey]time.Time{}
 	packageOutput := map[string]*strings.Builder{}
 	packageFailed := map[string]bool{}
+	buildOutput := map[string]*strings.Builder{} // import path -> compiler output
+	failedBuild := map[string]string{}           // package -> import path of its broken build
 	var pkgOrder []string
 	pkgSeen := map[string]bool{}
 	malformed := 0
@@ -58,6 +74,15 @@ func ParseGoJSON(data []byte) ([]model.TestSuite, error) {
 			malformed++
 			continue
 		}
+		if ev.Package == "" && ev.ImportPath != "" {
+			if ev.Action == "build-output" {
+				if buildOutput[ev.ImportPath] == nil {
+					buildOutput[ev.ImportPath] = &strings.Builder{}
+				}
+				buildOutput[ev.ImportPath].WriteString(ev.Output)
+			}
+			continue
+		}
 		if ev.Package != "" && !pkgSeen[ev.Package] {
 			pkgSeen[ev.Package] = true
 			pkgOrder = append(pkgOrder, ev.Package)
@@ -71,6 +96,9 @@ func ParseGoJSON(data []byte) ([]model.TestSuite, error) {
 				}
 			case "fail":
 				packageFailed[ev.Package] = true
+				if ev.FailedBuild != "" {
+					failedBuild[ev.Package] = ev.FailedBuild
+				}
 			}
 			continue
 		}
@@ -138,6 +166,15 @@ func ParseGoJSON(data []byte) ([]model.TestSuite, error) {
 			if message == "" || message == "FAIL" {
 				message = "package test process failed"
 			}
+			if compiler := buildOutput[failedBuild[pkg]]; compiler != nil && strings.TrimSpace(compiler.String()) != "" {
+				// Surface the compiler diagnostics instead of the bare
+				// "[build failed]" frame so the cause is actionable.
+				detail = strings.TrimSpace(compiler.String())
+				message = "build failed"
+				if diagnostic := firstDiagnosticLine(detail); diagnostic != "" {
+					message += ": " + diagnostic
+				}
+			}
 			suite.Cases = append(suite.Cases, model.TestCase{
 				Name: "[package]", Classname: pkg, Status: model.StatusError,
 				Message: message, Detail: detail,
@@ -160,9 +197,21 @@ func eventDurationMs(event goTestEvent, started time.Time) float64 {
 	return 0
 }
 
+// firstDiagnosticLine returns the first compiler message, skipping the
+// "# import/path" banner lines the go command prints ahead of them.
+func firstDiagnosticLine(s string) string {
+	for line := range strings.SplitSeq(s, "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" && !strings.HasPrefix(line, "#") {
+			return line
+		}
+	}
+	return ""
+}
+
 func firstLine(s string) string {
-	if i := strings.IndexByte(s, '\n'); i >= 0 {
-		return strings.TrimSpace(s[:i])
+	if before, _, ok := strings.Cut(s, "\n"); ok {
+		return strings.TrimSpace(before)
 	}
 	return strings.TrimSpace(s)
 }

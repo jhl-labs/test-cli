@@ -75,3 +75,72 @@ func TestAnalyzeRiskNilWithoutGit(t *testing.T) {
 		t.Errorf("expected nil risk outside git repo, got %+v", risk)
 	}
 }
+
+func TestRankPercentilesDoesNotPromoteTiedLowValues(t *testing.T) {
+	files := []model.RiskFile{{Churn: 0}, {Churn: 0}, {Churn: 0}, {Churn: 4}}
+	got := rankPercentiles(files, func(f model.RiskFile) float64 { return float64(f.Churn) })
+	want := []float64{0.25, 0.25, 0.25, 1}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("percentiles = %v, want %v", got, want)
+		}
+	}
+}
+
+// A repository with no recent churn must not report "high-churn" hotspots just
+// because every file ties for the same (zero) churn.
+func TestAnalyzeRiskWithoutChurnRaisesNoHotspotFinding(t *testing.T) {
+	root := t.TempDir()
+	root, _ = filepath.EvalSymlinks(root)
+	gitRun(t, root, "init", "-q")
+	for _, name := range []string{"a.go", "b.go", "c.go", "d.go"} {
+		writeFile(t, filepath.Join(root, name), goBody)
+	}
+	gitRun(t, root, "add", ".")
+	gitRun(t, root, "commit", "-qm", "c1") // one shared commit: churn ties everywhere
+	_, stats, _ := scanProject(root)
+	r := &model.Report{}
+	r.Risk = analyzeRisk(r, root, stats)
+	if r.Risk == nil || len(r.Risk.Files) != 4 {
+		t.Fatalf("risk = %+v", r.Risk)
+	}
+	if findings := riskFindings(r); len(findings) != 0 {
+		t.Errorf("unexpected findings for zero-churn repo: %+v (files %+v)", findings, r.Risk.Files)
+	}
+}
+
+func TestAnalyzeRiskCountsChurnForSubdirectoryTarget(t *testing.T) {
+	repo := t.TempDir()
+	repo, _ = filepath.EvalSymlinks(repo)
+	gitRun(t, repo, "init", "-q")
+	svc := filepath.Join(repo, "services", "api")
+	if err := os.MkdirAll(svc, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(svc, "hot.go"), goBody)
+	writeFile(t, filepath.Join(repo, "outside.go"), goBody)
+	gitRun(t, repo, "add", ".")
+	gitRun(t, repo, "commit", "-qm", "c1")
+	writeFile(t, filepath.Join(svc, "hot.go"), goBody+"\n// rev\n")
+	gitRun(t, repo, "commit", "-aqm", "c2")
+
+	_, stats, _ := scanProject(svc)
+	risk := analyzeRisk(&model.Report{}, svc, stats)
+	if risk == nil || len(risk.Files) != 1 || risk.Files[0].Path != "hot.go" || risk.Files[0].Churn != 2 {
+		t.Fatalf("risk = %+v, want hot.go with churn 2", risk)
+	}
+}
+
+func TestFindCoverageRejectsAmbiguousSuffixMatches(t *testing.T) {
+	coverage := map[string]model.FileCoverage{
+		"github.com/o/r/a/util.go": {Path: "github.com/o/r/a/util.go"},
+		"github.com/o/r/b/util.go": {Path: "github.com/o/r/b/util.go"},
+	}
+	paths := []string{"github.com/o/r/a/util.go", "github.com/o/r/b/util.go"}
+	if fc, ok := findCoverage(coverage, paths, "a/util.go"); !ok || fc.Path != "github.com/o/r/a/util.go" {
+		t.Errorf("unique suffix not matched: %+v %v", fc, ok)
+	}
+	if _, ok := findCoverage(coverage, paths, "util.go"); ok {
+		t.Error("ambiguous suffix must not match an arbitrary file")
+	}
+}

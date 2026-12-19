@@ -185,7 +185,7 @@ for QA diagnostics and test-performance views, and
 | `--fail-diff-coverage PCT` | Exit non-zero when changed executable-line coverage is below `PCT` or a changed source file has no line-level evidence. |
 | `--source-root DIR` | `report` only: explicitly trust this repository root for source-backed heatmaps and `--diff-base`; embedded report roots are metadata only. |
 | `--no-run` | Ingest existing artifacts without executing tests. |
-| `--timeout DUR` | Per-command timeout (default `20m`). |
+| `--timeout DUR` | Per-command timeout (default `20m`). On timeout or Ctrl-C/SIGTERM the command's whole process group is killed (Unix), so wrapped runners such as `npx`, `gradlew`, or `mvn` do not keep running. |
 | `--quiet` | Suppress progress logging. |
 
 Explicit ingest infers language from native formats, artifact path segments,

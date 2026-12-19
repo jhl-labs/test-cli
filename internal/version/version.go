@@ -1,18 +1,56 @@
 // Package version exposes build metadata injected at link time via -ldflags.
 package version
 
-import "fmt"
+import (
+	"fmt"
+	"runtime/debug"
+)
 
 // These values are overridden at build time with:
 //
 //	-X github.com/jhl-labs/test-cli/internal/version.Version=v1.2.3
 //	-X github.com/jhl-labs/test-cli/internal/version.Commit=abc1234
 //	-X github.com/jhl-labs/test-cli/internal/version.Date=2026-06-09T00:00:00Z
+//
+// They are left empty in source so an explicit -ldflags value (even "dev") is
+// distinguishable from "not provided"; init resolves the fallbacks.
 var (
-	Version = "dev"
-	Commit  = "unknown"
-	Date    = "unknown"
+	Version string
+	Commit  string
+	Date    string
 )
+
+// init fills in metadata for binaries built without the release -ldflags
+// (notably `go install module@version`) from what the Go toolchain embeds.
+// Values injected with -ldflags always win.
+func init() {
+	if info, ok := debug.ReadBuildInfo(); ok {
+		if Version == "" && info.Main.Version != "(devel)" {
+			Version = info.Main.Version
+		}
+		for _, setting := range info.Settings {
+			switch setting.Key {
+			case "vcs.revision":
+				if Commit == "" && len(setting.Value) >= 7 {
+					Commit = setting.Value[:7]
+				}
+			case "vcs.time":
+				if Date == "" {
+					Date = setting.Value
+				}
+			}
+		}
+	}
+	if Version == "" {
+		Version = "dev"
+	}
+	if Commit == "" {
+		Commit = "unknown"
+	}
+	if Date == "" {
+		Date = "unknown"
+	}
+}
 
 // Short returns just the semantic version, e.g. "v1.2.3" or "dev".
 func Short() string { return Version }

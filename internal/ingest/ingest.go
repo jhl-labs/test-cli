@@ -72,30 +72,45 @@ func LoadTests(path, language string) ([]model.TestSuite, string, error) {
 	}
 }
 
+// CoverageArtifact is one parsed coverage file plus the format-level metadata
+// needed to line its paths up with the repository.
+type CoverageArtifact struct {
+	Files  []model.FileCoverage
+	Format string
+	// SourceRoots are the base directories that file paths may be relative to
+	// (Cobertura <sources>). Empty for formats without the concept.
+	SourceRoots []string
+}
+
 // LoadCoverage reads a coverage artifact file and returns normalized per-file
 // coverage.
 func LoadCoverage(path, language string) ([]model.FileCoverage, string, error) {
+	artifact, err := LoadCoverageArtifact(path, language)
+	return artifact.Files, artifact.Format, err
+}
+
+// LoadCoverageArtifact is LoadCoverage plus format metadata such as Cobertura
+// source roots.
+func LoadCoverageArtifact(path, language string) (CoverageArtifact, error) {
+	artifact := CoverageArtifact{Format: FormatUnknown}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, FormatUnknown, err
+		return artifact, err
 	}
-	format := DetectCoverageFormat(data)
-	switch format {
+	artifact.Format = DetectCoverageFormat(data)
+	switch artifact.Format {
 	case FormatGoCover:
-		files, err := ParseGoCover(data, language)
-		return files, format, err
+		artifact.Files, err = ParseGoCover(data, language)
 	case FormatJaCoCo:
-		files, err := ParseJaCoCo(data, language)
-		return files, format, err
+		artifact.Files, err = ParseJaCoCo(data, language)
 	case FormatCobertura:
-		files, err := ParseCobertura(data, language)
-		return files, format, err
+		artifact.Files, artifact.SourceRoots, err = parseCobertura(data, language)
 	case FormatLCOV:
-		files, err := ParseLCOV(data, language)
-		return files, format, err
+		artifact.Files, err = ParseLCOV(data, language)
 	default:
-		return nil, FormatUnknown, fmt.Errorf("unrecognized coverage format: %s", path)
+		err = fmt.Errorf("unrecognized coverage format: %s", path)
 	}
+	return artifact, err
 }
 
 // --- shared helpers ---

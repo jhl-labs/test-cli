@@ -130,9 +130,13 @@ func fileLineCount(path string) (int, error) {
 func gitOutput(root string, args ...string) ([]byte, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = root
-	out, err := cmd.CombinedOutput()
+	// Keep stderr out of the parsed result: warnings (CRLF conversion, safe
+	// directory hints) must not be mistaken for commits, paths, or patch text.
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
 	if err != nil {
-		detail := strings.TrimSpace(string(out))
+		detail := strings.TrimSpace(stderr.String())
 		if detail != "" {
 			return nil, fmt.Errorf("%w: %s", err, detail)
 		}
