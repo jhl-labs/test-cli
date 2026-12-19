@@ -102,7 +102,7 @@ curl -fsSL https://jhl-labs.github.io/test-cli/install.sh | sudo bash
 
 # Pin a version into a directory:
 curl -fsSL https://jhl-labs.github.io/test-cli/install.sh \
-  | VERSION=v0.4.0 INSTALL_DIR="$HOME/.local/bin" bash
+  | VERSION=v0.4.1 INSTALL_DIR="$HOME/.local/bin" bash
 
 # From source:
 go install github.com/jhl-labs/test-cli/cmd/test-cli@latest
