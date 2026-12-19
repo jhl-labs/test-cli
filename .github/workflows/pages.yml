@@ -39,6 +39,8 @@ jobs:
           set -euo pipefail
           mkdir -p _site
           cp -r docs/* _site/
+          # Internal design notes live under docs/ but are not part of the site.
+          rm -rf _site/superpowers
           # Single source of truth for the installer: the repo script.
           cp scripts/install.sh _site/install.sh
           # Generate a live example report (test-cli testing itself).
