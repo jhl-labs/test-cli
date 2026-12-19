@@ -46,6 +46,9 @@ jobs:
           # Generate a live example report (test-cli testing itself).
           ./bin/test-cli run . --lang go --profile ci --output-dir _site/report --quiet || true
           test -f _site/report/index.html
+          # The landing page depends on the shared JHL Quality Suite kit
+          # (copied verbatim from jhl-labs/jam docs/assets/suite/).
+          for f in suite.css landing.css suite.js; do test -s "_site/assets/suite/$f"; done
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

@@ -1,227 +1,379 @@
-<!DOCTYPE html>
-<html lang="ko" data-theme="light">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>test-cli — 표준화된 다언어 테스트 & 커버리지 리포트</title>
-<meta name="description" content="python, typescript, go, rust, c#, java 테스트를 단일 바이너리로 실행하고 표준화된 테스트/커버리지 리포트, 근거 기반 QA 진단, code-cov 스타일 HTML 히트맵을 생성합니다.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="test-cli — 표준화된 다언어 테스트 & 커버리지 리포트">
-<meta property="og:description" content="여섯 개 언어의 테스트를 커버리지와 함께 실행하고 하나의 표준 리포트와 QA 진단으로 정규화하는 단일 바이너리.">
-<meta property="og:url" content="https://jhl-labs.github.io/test-cli/">
-<style>
-  :root {
-    --bg:#ffffff; --panel:#f6f8fa; --ink:#1f2328; --muted:#656d76; --border:#d0d7de;
-    --accent:#2da44e; --accent-ink:#ffffff; --code-bg:#0d1117; --code-ink:#e6edf3;
-    --high:#2da44e; --med:#d4a72c; --low:#cf222e;
-  }
-  html[data-theme="dark"] {
-    --bg:#0d1117; --panel:#161b22; --ink:#e6edf3; --muted:#8b949e; --border:#30363d;
-    --accent:#3fb950; --code-bg:#010409;
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
-  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-  .wrap { max-width:980px; margin:0 auto; padding:0 20px; }
-  header { border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--bg); z-index:10; }
-  header .wrap { display:flex; align-items:center; gap:16px; height:58px; }
-  .brand { font-weight:800; font-size:18px; letter-spacing:-.02em; }
-  .brand .tag { color:var(--accent); }
-  nav { margin-left:auto; display:flex; gap:18px; align-items:center; font-size:14px; }
-  nav a { color:var(--muted); } nav a:hover { color:var(--ink); }
-  .toggle { cursor:pointer; border:1px solid var(--border); background:var(--panel); color:var(--ink);
-    border-radius:8px; padding:5px 10px; font-size:13px; }
-  .hero { padding:64px 0 36px; text-align:center; }
-  .hero h1 { font-size:42px; line-height:1.15; margin:0 0 14px; letter-spacing:-.03em; }
-  .hero p.lead { font-size:18px; color:var(--muted); max-width:680px; margin:0 auto 12px; }
-  .chips { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:18px 0 26px; }
-  .chip { background:var(--panel); border:1px solid var(--border); border-radius:999px; padding:4px 12px; font-size:13px; color:var(--muted); }
-  .cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
-  .btn { display:inline-block; padding:10px 18px; border-radius:9px; font-weight:600; font-size:14px; border:1px solid var(--border); }
-  .btn.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
-  .install { margin:30px auto 0; max-width:720px; }
-  pre.cmd { background:var(--code-bg); color:var(--code-ink); border-radius:10px; padding:16px 18px; overflow-x:auto;
-    font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; text-align:left; position:relative; }
-  pre.cmd .c { color:#7ee787; } pre.cmd .m { color:#8b949e; }
-  section.block { padding:40px 0; border-top:1px solid var(--border); }
-  h2 { font-size:24px; letter-spacing:-.02em; margin:0 0 18px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
-  .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px; }
-  .card h3 { margin:0 0 6px; font-size:16px; }
-  .card p { margin:0; color:var(--muted); font-size:14px; }
-  .langs { display:flex; gap:10px; flex-wrap:wrap; }
-  .lang { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 14px; font-weight:600; font-size:14px; }
-  table.dl { width:100%; border-collapse:collapse; font-size:14px; }
-  table.dl th, table.dl td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--border); }
-  table.dl th { color:var(--muted); font-weight:600; }
-  table.dl td code { background:var(--panel); border:1px solid var(--border); padding:1px 6px; border-radius:6px; font-size:13px; }
-  ul.notes { margin:0; padding-left:20px; } ul.notes li { margin:6px 0; }
-  ul.notes code { background:var(--panel); border:1px solid var(--border); padding:1px 6px; border-radius:6px; font-size:13px; }
-  ol.steps { padding-left:0; list-style:none; counter-reset:s; }
-  ol.steps li { counter-increment:s; padding:10px 0 10px 40px; position:relative; border-bottom:1px solid var(--border); }
-  ol.steps li::before { content:counter(s); position:absolute; left:0; top:10px; width:26px; height:26px; border-radius:50%;
-    background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; font-size:13px; font-weight:700; }
-  ol.steps code { background:var(--panel); border:1px solid var(--border); padding:1px 6px; border-radius:6px; font-size:13px; }
-  footer { border-top:1px solid var(--border); padding:28px 0; color:var(--muted); font-size:13px; text-align:center; }
-  .kbd { font:12.5px ui-monospace,monospace; }
-</style>
-</head>
-<body>
-<header>
-  <div class="wrap">
-    <span class="brand">test<span class="tag">-cli</span></span>
-    <nav>
-      <a href="#install">설치</a>
-      <a href="#features">기능</a>
-      <a href="#quickstart">사용법</a>
-      <a href="#download">다운로드</a>
-      <a href="report/">리포트 예시</a>
-      <a href="https://github.com/jhl-labs/test-cli">GitHub</a>
-      <button class="toggle" onclick="toggleTheme()" id="tg">🌙 다크</button>
-    </nav>
-  </div>
-</header>
+<!doctype html>
+<html lang="ko" data-product="test-cli">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>test-cli — 여섯 개 언어의 테스트·커버리지를 하나의 리포트로</title>
+    <meta
+      name="description"
+      content="test-cli는 Python, TypeScript/JavaScript, Go, Rust, C#, Java 프로젝트의 테스트를 커버리지와 함께 실행하고 test-cli/report@2 스키마 하나로 정규화하는 단일 바이너리입니다. JAM·security-cli·spec-cli와 함께 JHL Quality Suite를 이룹니다."
+    />
+    <meta name="theme-color" content="#f7f8fa" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="test-cli — 여섯 개 언어의 테스트·커버리지를 하나의 리포트로" />
+    <meta property="og:description" content="테스트를 커버리지와 함께 실행하고 하나의 표준 리포트와 근거 있는 품질 진단으로 정규화하는 단일 바이너리." />
+    <meta property="og:url" content="https://jhl-labs.github.io/test-cli/" />
+    <link rel="canonical" href="https://jhl-labs.github.io/test-cli/" />
+    <script src="./assets/suite/suite.js"></script>
+    <link rel="stylesheet" href="./assets/suite/suite.css" />
+    <link rel="stylesheet" href="./assets/suite/landing.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 이동</a>
 
-<div class="wrap">
-  <section class="hero">
-    <h1>여섯 개 언어, 하나의 표준 리포트.</h1>
-    <p class="lead">
-      <strong>test-cli</strong>는 프로젝트의 언어를 자동 감지해 테스트를 <em>커버리지와 함께</em> 실행하고,
-      언어와 무관한 단일 스키마로 정규화합니다. 기계 판독용(JSON·JUnit·Cobertura)부터
-      사람용(Markdown·HTML 대시보드·code-cov 스타일 커버리지 히트맵)까지 한 번에 만듭니다.
-    </p>
-    <div class="chips">
-      <span class="chip">Python</span><span class="chip">TypeScript</span><span class="chip">Go</span>
-      <span class="chip">Rust</span><span class="chip">C# / .NET</span><span class="chip">Java / Kotlin</span>
-      <span class="chip">의존성 0 · 단일 바이너리</span><span class="chip">AI 에이전트 친화</span>
-    </div>
-    <div class="cta">
-      <a class="btn primary" href="#install">설치하기</a>
-      <a class="btn" href="report/">라이브 리포트 보기 →</a>
-      <a class="btn" href="https://github.com/jhl-labs/test-cli-action">GitHub Action</a>
+    <div class="suite-bar">
+      <nav class="suite-bar-inner" aria-label="JHL Quality Suite">
+        <span class="suite-bar-label">JHL Quality Suite</span>
+        <a data-suite="jam" href="https://jhl-labs.github.io/jam/">JAM<span class="suite-bar-role">정적 품질 점수</span></a>
+        <a data-suite="test-cli" href="https://jhl-labs.github.io/test-cli/" aria-current="true">test-cli<span class="suite-bar-role">테스트·커버리지</span></a>
+        <a data-suite="security-cli" href="https://jhl-labs.github.io/security-cli/">security-cli<span class="suite-bar-role">보안 스캔</span></a>
+        <a data-suite="spec-cli" href="https://jhl-labs.github.io/spec-cli/">spec-cli<span class="suite-bar-role">요구사항 검증</span></a>
+      </nav>
     </div>
 
-    <div class="install" id="install">
-      <pre class="cmd"><span class="m"># 최신 릴리스를 설치 (Linux/macOS)</span>
-curl -fsSL <span class="c">https://jhl-labs.github.io/test-cli/install.sh</span> | bash
+    <header class="nav">
+      <div class="nav-inner">
+        <a class="brand" href="./"><span class="brand-mark">TC</span>test-cli</a>
+        <nav class="nav-links" aria-label="페이지 내 탐색">
+          <a href="#features">기능</a>
+          <a href="#quickstart">실행</a>
+          <a href="#outputs">산출물</a>
+          <a href="#suite">스위트 · JAM 연동</a>
+          <a href="#evidence">검증</a>
+          <a href="#install">설치</a>
+          <a href="./report/">라이브 리포트</a>
+        </nav>
+        <div class="nav-tools">
+          <div class="seg" role="group" aria-label="테마">
+            <button type="button" data-theme-choice="light" aria-pressed="false">라이트</button>
+            <button type="button" data-theme-choice="dark" aria-pressed="false">다크</button>
+            <button type="button" data-theme-choice="system" aria-pressed="true">시스템</button>
+          </div>
+        </div>
+      </div>
+    </header>
 
-<span class="m"># 시스템 전역 설치는 sudo 사용</span>
-curl -fsSL https://jhl-labs.github.io/test-cli/install.sh | sudo bash
+    <div class="hero">
+      <div class="hero-inner">
+        <div>
+          <p class="eyebrow">test-cli v0.4.1 · report@2</p>
+          <h1>여섯 개 언어의 테스트,<br />하나의 리포트</h1>
+          <p class="lead">
+            test-cli는 프로젝트의 언어를 감지해 테스트를 커버리지와 함께 실행하고, 결과를 언어와 무관한 스키마 하나로 정규화합니다.
+            사람과 CI, AI 에이전트가 같은 <code>report.json</code>과 같은 종료 코드를 읽습니다.
+          </p>
+          <div class="cmd" aria-label="설치 명령">
+            <code id="hero-install">curl -fsSL https://jhl-labs.github.io/test-cli/install.sh | bash</code>
+            <button type="button" data-copy-target="hero-install" data-copy-label="복사" data-copied-label="복사됨">복사</button>
+          </div>
+          <div class="actions">
+            <a class="btn primary" href="#quickstart">3분 만에 실행</a>
+            <a class="btn" href="./report/">라이브 리포트</a>
+            <a class="btn" href="#suite">JAM과 함께 쓰기</a>
+          </div>
+          <p class="hero-note">단일 실행파일 · Python, TypeScript/JavaScript, Go, Rust, C#/.NET, Java/Kotlin · 외부 Go 모듈 의존성 0</p>
+        </div>
 
-<span class="m"># 버전·설치 경로 고정</span>
-curl -fsSL https://jhl-labs.github.io/test-cli/install.sh | VERSION=v0.4.1 INSTALL_DIR="$HOME/.local/bin" bash
+        <div class="term" aria-label="실제 실행 결과 예시">
+          <div class="term-bar"><span>jhl-labs/test-cli · 자기 저장소 실측</span><span>v0.4.1 릴리스 바이너리</span></div>
+          <pre><code><span class="p">$</span> test-cli run . --lang go --profile ci --quiet
+test-cli v0.4.1 (54cab71)
+languages: go
+<span class="hl">result: PASS</span>
+<span class="hl">quality: 83/100 (grade B, low risk; findings 0 critical, 0 high, 2 medium)</span>
+tests: 163 (passed 163, failed 0, errors 0, skipped 0) in 3.08s
+coverage: lines 83.6% (3982/4763)
 
-<span class="m"># 소스에서 설치 (Go 1.27+)</span>
-go install github.com/jhl-labs/test-cli/cmd/test-cli@latest</pre>
-      <p style="margin-top:10px;color:var(--muted);font-size:13px">Windows는 Git Bash에서 같은 스크립트를 쓰거나 아래 <a href="#download">다운로드</a>의 zip을 받으세요.</p>
+lowest coverage:
+  0.0%   github.com/jhl-labs/test-cli/cmd/test-cli/main.go
+  42.9%  github.com/jhl-labs/test-cli/internal/report/json.go
+  59.0%  github.com/jhl-labs/test-cli/internal/cli/detect.go
+
+quality findings:
+  MEDIUM   PERF-001   Slow-test outliers — 1 test(s) slower than 1000 ms
+  MEDIUM   STATIC-007 Source files without mapped tests — 1 unmapped source file(s); see quality.static.testMappings
+  INFO     COV-003    Branch coverage is unavailable — coverage.summary.branches.total = 0
+
+<span class="dim">  -> report.json  junit.xml  coverage.cobertura.xml  report.md
+     index.html  insights.html  coverage/</span></code></pre>
+        </div>
+      </div>
     </div>
-  </section>
 
-  <section class="block" id="features">
-    <h2>왜 test-cli 인가</h2>
-    <div class="grid">
-      <div class="card"><h3>표준 QA 진단 스키마</h3><p>모든 언어를 <span class="kbd">test-cli/report@2</span> JSON 하나로 정규화하고, 근거·심각도·권고가 있는 품질 진단을 제공합니다.</p></div>
-      <div class="card"><h3>트리·트리맵·히트맵</h3><p>커버리지 디렉터리 트리와 파일 트리맵, 위험 매트릭스, 테스트 시간 및 줄 단위 hit/miss 히트맵을 생성합니다.</p></div>
-      <div class="card"><h3>내용 기반 파싱</h3><p>JUnit·go test -json·Cobertura·LCOV·JaCoCo·Go coverprofile을 파일명이 아닌 내용으로 감지합니다.</p></div>
-      <div class="card"><h3>정적 분석·회귀·변경 커버리지</h3><p>정적 점검과 회귀·플래키 분석에 더해 Git diff의 변경 실행 줄만 계산하는 패치 커버리지 및 위험 파일 맵을 제공합니다.</p></div>
-      <div class="card"><h3>위험 가중 커버리지</h3><p>Git 변경 빈도 × 복잡도 × 커버리지 공백으로 파일별 위험 점수를 매겨, 테스트를 먼저 보강할 곳을 순위로 보여줍니다.</p></div>
-      <div class="card"><h3>테스트–소스 매핑</h3><p>이름·import 휴리스틱으로 소스와 테스트를 연결해, 테스트가 없는 파일과 단언 없는 스모크 테스트를 찾아냅니다.</p></div>
-      <div class="card"><h3>CI에 안전한 실행</h3><p>명령별 타임아웃과 Ctrl-C/SIGTERM에서 래퍼(npx·gradlew·mvn) 아래 프로세스 그룹까지 정리하고, 안정적인 종료 코드로 결과를 알립니다.</p></div>
-      <div class="card"><h3>AI 에이전트 스킬</h3><p><span class="kbd">generate-skill</span>로 에이전트가 바로 쓰는 SKILL.md를 생성합니다.</p></div>
-      <div class="card"><h3>GitHub Action</h3><p><a href="https://github.com/jhl-labs/test-cli-action">test-cli-action</a>으로 설치·실행·어노테이션·Job Summary를 한 번에.</p></div>
-    </div>
-  </section>
+    <main id="main">
+      <section class="section" id="features">
+        <div class="wrap">
+          <p class="kicker">What it does</p>
+          <h2>감지하고, 실행하고, 하나의 스키마로 정규화합니다.</h2>
+          <p class="section-lead">
+            언어마다 다른 러너·커버리지 형식·리포트 구조를 <code>test-cli/report@2</code> 하나로 모읍니다.
+            다른 모든 출력 형식은 이 리포트에서 렌더링하므로 서로 어긋나지 않습니다.
+          </p>
+          <div class="grid g4">
+            <div class="card"><div class="meta"><h3>여섯 개 언어 러너</h3></div><p>pytest, Jest, <code>go test</code>, cargo-llvm-cov + nextest, <code>dotnet test</code>, Maven/Gradle + JaCoCo를 기본 명령으로 실행합니다. 명령은 프로젝트별로 교체할 수 있습니다.</p><p class="tag">run · detect · doctor</p></div>
+            <div class="card"><div class="meta"><h3>내용 기반 수집</h3></div><p>JUnit XML, <code>go test -json</code>, Cobertura, LCOV, JaCoCo, Go coverprofile을 파일명이 아니라 내용으로 판별합니다. 기존 산출물만으로도 같은 리포트를 만듭니다.</p><p class="tag">ingest · 6개 형식</p></div>
+            <div class="card"><div class="meta"><h3>근거 있는 품질 점수</h3></div><p>신뢰성 35, 라인 커버리지 30, 분기 커버리지 10, 테스트 위생 15, 커버리지 분포 10. 모든 finding에 심각도·근거·권고가 붙습니다.</p><p class="tag">quality · 0–100</p></div>
+            <div class="card"><div class="meta"><h3>정적 테스트 점검</h3></div><p>테스트를 실행하지 않고 테스트 코드만 읽어 <code>.only</code>로 좁혀진 테스트, 비활성 테스트, 고정 대기 같은 냄새를 찾습니다.</p><p class="tag">analyze · STATIC-*</p></div>
+            <div class="card"><div class="meta"><h3>위험 가중 커버리지</h3><span class="num">v0.4</span></div><p>최근 90일 Git 변경 빈도와 복잡도의 프로젝트 내 백분위에 미커버 비율을 곱해, 테스트를 먼저 보강할 파일을 순위로 냅니다.</p><p class="tag">risk · RISK-001</p></div>
+            <div class="card"><div class="meta"><h3>테스트–소스 매핑</h3><span class="num">v0.4</span></div><p>이름 규칙과 import 언급으로 소스와 테스트를 잇고, 대응 테스트가 없는 파일과 단언 없는 테스트를 드러냅니다. 휴리스틱임을 리포트에 표시합니다.</p><p class="tag">quality.static.testMappings</p></div>
+            <div class="card"><div class="meta"><h3>회귀·플래키·변경 줄</h3></div><p>기준 리포트 대비 회귀, 3회 이상 실행 이력에서 확인된 플래키, Git diff로 바뀐 실행 줄만의 커버리지를 각각 게이트로 걸 수 있습니다.</p><p class="tag">REG · FLAKY · CHG</p></div>
+            <a class="card" href="./report/"><div class="meta"><h3>라이브 리포트</h3></div><p>이 사이트를 배포할 때마다 test-cli가 자기 저장소를 테스트해 만든 HTML 대시보드, 진단, 커버리지 히트맵입니다.</p><p class="tag">직접 보기 →</p></a>
+          </div>
+          <div class="table-wrap" style="margin-top: 16px">
+            <table>
+              <thead><tr><th>언어</th><th>기본 실행</th><th>테스트 결과</th><th>커버리지</th></tr></thead>
+              <tbody>
+                <tr><td>Python</td><td>pytest + pytest-cov</td><td>JUnit XML</td><td>Cobertura</td></tr>
+                <tr><td>TypeScript / JavaScript</td><td>프로젝트에 설치된 Jest + jest-junit</td><td>JUnit XML</td><td>Cobertura</td></tr>
+                <tr><td>Go</td><td><code>go test ./... -json -coverprofile</code></td><td>go test JSON</td><td>Go coverprofile</td></tr>
+                <tr><td>Rust</td><td>cargo-llvm-cov + cargo-nextest</td><td>JUnit XML</td><td>Cobertura</td></tr>
+                <tr><td>C# / .NET</td><td><code>dotnet test</code> + JUnit 로거 + Coverlet</td><td>JUnit XML</td><td>Cobertura</td></tr>
+                <tr><td>Java / Kotlin</td><td>Maven 또는 Gradle + JaCoCo</td><td>JUnit XML</td><td>JaCoCo XML</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            <strong>test-cli가 말하지 않는 것.</strong> 한 번의 실행만으로 테스트를 플래키라고 부르지 않고, 커버리지가 높다고 테스트가 충분하다고 하지 않습니다.
+            코드 구조와 보안, 요구사항 충족은 아래 스위트의 다른 도구가 맡습니다.
+          </p>
+        </div>
+      </section>
 
-  <section class="block">
-    <h2>지원 언어 & 포맷</h2>
-    <div class="langs">
-      <span class="lang">Python · pytest + pytest-cov → JUnit + Cobertura</span>
-      <span class="lang">TypeScript/JS · 프로젝트 로컬 jest + jest-junit → JUnit + Cobertura/LCOV</span>
-      <span class="lang">Go · go test -json + coverprofile</span>
-      <span class="lang">Rust · cargo-llvm-cov + nextest → JUnit + Cobertura</span>
-      <span class="lang">C#/.NET · dotnet test → JUnit + Cobertura</span>
-      <span class="lang">Java/Kotlin · Maven 또는 Gradle → JUnit + JaCoCo</span>
-    </div>
-    <p style="margin-top:14px;color:var(--muted);font-size:14px">기본 명령은 <span class="kbd">.test-cli.json</span>의 <span class="kbd">commands</span>로 언어별 교체가 가능합니다. 다른 프레임워크를 쓰더라도 JUnit과 Cobertura/LCOV/JaCoCo만 내보내면 <span class="kbd">ingest</span>로 같은 리포트를 만들 수 있습니다.</p>
-  </section>
+      <section class="section" id="quickstart">
+        <div class="wrap">
+          <p class="kicker">Quickstart</p>
+          <h2>점검하고, 실행하고, 기준을 고정합니다.</h2>
+          <div class="grid g3">
+            <div class="card">
+              <h3>1. 점검</h3>
+              <p>감지된 언어의 러너·커버리지 플러그인·리포터가 실제로 있는지 확인합니다. 빠진 것이 있으면 exit 4로 알립니다.</p>
+              <div class="cmd"><code id="q1">test-cli doctor</code><button type="button" data-copy-target="q1" data-copy-label="복사" data-copied-label="복사됨">복사</button></div>
+            </div>
+            <div class="card">
+              <h3>2. 실행</h3>
+              <p>테스트를 커버리지와 함께 실행하고 리포트를 씁니다. 결과는 터미널 출력이 아니라 <code>reports/test/report.json</code>으로 판단합니다.</p>
+              <div class="cmd"><code id="q2">test-cli run . --profile ci --output-dir reports/test</code><button type="button" data-copy-target="q2" data-copy-label="복사" data-copied-label="복사됨">복사</button></div>
+            </div>
+            <div class="card">
+              <h3>3. 게이트</h3>
+              <p>전체 라인 커버리지 하한과, 기준 브랜치 대비 바뀐 실행 줄의 커버리지 하한을 CI에 고정합니다. 미달이면 exit 1입니다.</p>
+              <div class="cmd"><code id="q3">test-cli run . --fail-under 80 --diff-base origin/main --fail-diff-coverage 80</code><button type="button" data-copy-target="q3" data-copy-label="복사" data-copied-label="복사됨">복사</button></div>
+            </div>
+          </div>
+          <div class="links">
+            <a href="https://github.com/jhl-labs/test-cli#commands">명령과 플래그</a>
+            <a href="https://github.com/jhl-labs/test-cli#configuration">.test-cli.json 설정</a>
+            <a href="https://github.com/jhl-labs/test-cli-action">GitHub Action</a>
+            <a href="https://github.com/jhl-labs/test-cli#for-ai-agents">AI 에이전트 스킬</a>
+          </div>
+        </div>
+      </section>
 
-  <section class="block" id="quickstart">
-    <h2>빠른 시작</h2>
-    <ol class="steps">
-      <li><code>test-cli doctor</code> — 실행 파일뿐 아니라 pytest-cov, Jest reporter, Rust coverage 플러그인, Gradle JaCoCo task 등 실제 명령의 필수 capability를 확인 (없으면 종료 코드 4).</li>
-      <li><code>test-cli run . --profile ci --output-dir reports/test</code> — 테스트+커버리지 실행, 리포트 생성.</li>
-      <li><code>reports/test/report.json</code> 을 읽어 결과 판단 (<span class="kbd">test.summary.failed == 0</span> 이면 통과).</li>
-      <li><code>index.html</code>, <code>insights.html</code>, <code>coverage/index.html</code> 로 진단·트리·트리맵·히트맵 확인.</li>
-      <li>선택적 게이트: <code>test-cli run . --fail-under 80 --fail-quality 70</code>.</li>
-      <li>기준 대비 회귀 게이트: <code>test-cli run . --baseline reports/main.json --fail-on-regression</code>.</li>
-      <li>3회 이상 추세·플래키 게이트: <code>test-cli run . --history reports/run-1.json --history reports/run-2.json --fail-on-flaky</code>.</li>
-      <li>변경 실행 줄 커버리지 게이트: <code>test-cli run . --diff-base origin/main --fail-diff-coverage 80</code>.</li>
-      <li>실행 없는 정적 진단: <code>test-cli analyze . --format json,html</code>.</li>
-      <li>툴체인 없이 기존 산출물만 정규화: <code>test-cli ingest --tests junit.xml --coverage coverage.xml -o reports/test</code>.</li>
-      <li>저장된 리포트 재렌더링: <code>test-cli report --in reports/test/report.json --source-root . --format html</code>.</li>
-    </ol>
-  </section>
+      <section class="section" id="outputs">
+        <div class="wrap">
+          <p class="kicker">Outputs</p>
+          <h2>자동화가 읽는 파일과 사람이 보는 화면을 한 번에.</h2>
+          <div class="grid g2">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>파일</th><th>용도</th></tr></thead>
+                <tbody>
+                  <tr><td class="k">report.json</td><td>정규화된 원본 (<code>test-cli/report@2</code>). 다른 형식은 모두 여기서 렌더링</td></tr>
+                  <tr><td class="k">junit.xml</td><td>CI 테스트 리포터용 통합 JUnit</td></tr>
+                  <tr><td class="k">coverage.cobertura.xml</td><td>커버리지 도구·게이트용 통합 Cobertura</td></tr>
+                  <tr><td class="k">report.md</td><td>PR 코멘트·Job Summary용 요약 (<code>--format markdown</code>)</td></tr>
+                  <tr><td class="k">index.html</td><td>대시보드. <code>insights.html</code> 진단, <code>coverage/</code> 트리맵과 줄 단위 히트맵 포함</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>종료 코드</th><th>의미</th></tr></thead>
+                <tbody>
+                  <tr><td class="k">0</td><td>테스트 통과, 켜 둔 게이트 충족</td></tr>
+                  <tr><td class="k">1</td><td>테스트 실패·오류, 또는 커버리지·품질·회귀·플래키·변경 줄 게이트 미달</td></tr>
+                  <tr><td class="k">2</td><td>사용법 오류</td></tr>
+                  <tr><td class="k">3</td><td>실행·파싱 불가 (테스트 결과나 커버리지가 만들어지지 않음)</td></tr>
+                  <tr><td class="k">4</td><td><code>doctor</code>가 필요한 툴체인·플러그인을 찾지 못함</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="note">
+            <strong>"실행 못 함"과 "실행했더니 실패"를 구분합니다.</strong>
+            선택한 언어가 이번 실행에서 테스트 케이스를 하나도 내지 못하면 통과가 아니라 exit 3입니다.
+            실행마다 raw 디렉터리를 비우므로 예전 산출물이 실패한 명령을 가리지 못합니다.
+          </p>
+          <div class="links">
+            <a href="./report/">HTML 대시보드 예시</a>
+            <a href="./report/insights.html">품질 진단 예시</a>
+            <a href="./report/coverage/">커버리지 히트맵 예시</a>
+            <a href="./report/report.json">report.json 예시</a>
+            <a href="https://github.com/jhl-labs/test-cli#the-standardized-report-reportjson">스키마 설명</a>
+          </div>
+        </div>
+      </section>
 
-  <section class="block">
-    <h2>종료 코드</h2>
-    <table class="dl">
-      <thead><tr><th>코드</th><th>의미</th></tr></thead>
-      <tbody>
-        <tr><td><code>0</code></td><td>테스트 통과, 켜 둔 게이트 모두 충족</td></tr>
-        <tr><td><code>1</code></td><td>테스트 실패/오류 또는 커버리지·품질·회귀·플래키·변경 줄 게이트 미달</td></tr>
-        <tr><td><code>2</code></td><td>사용법 오류 (잘못된 인자)</td></tr>
-        <tr><td><code>3</code></td><td>실행/파싱 불가 (산출물 없음, 실행 중단)</td></tr>
-        <tr><td><code>4</code></td><td>툴체인·환경 문제</td></tr>
-      </tbody>
-    </table>
-  </section>
+      <section class="section" id="suite">
+        <div class="wrap">
+          <p class="kicker">JHL Quality Suite · JAM Full</p>
+          <h2>test-cli의 리포트는 JAM 종합 점수의 4분의 1입니다.</h2>
+          <p class="section-lead">
+            <code>jam full</code>은 test-cli를 직접 실행하고 그 <code>report.json</code>을 읽어 정적 점수·보안 결과와 합칩니다.
+            test-cli는 단독으로도 쓰고, JAM은 계산을 다시 하지 않고 리포트를 합성만 합니다.
+          </p>
+          <div class="bar" role="img" aria-label="jam full 기본 가중치: jam-lite 50%, test 25%, security 25%">
+            <span class="c-jam" style="width: 50%"></span><span class="c-test" style="width: 25%"></span><span class="c-security" style="width: 25%"></span>
+          </div>
+          <div class="grid g4">
+            <a class="card suite-card c-jam" href="https://jhl-labs.github.io/jam/">
+              <p class="role">정적 품질 · 50%</p>
+              <h3>JAM (jam-lite)</h3>
+              <p>빌드 없이 소스 구조·복잡도·위생을 점수로 만들고, test-cli와 security-cli의 리포트를 읽어 <code>jam-full.json</code> 하나로 합성합니다.</p>
+            </a>
+            <div class="card suite-card current c-test">
+              <p class="role">테스트 · 25%</p>
+              <h3>test-cli</h3>
+              <p>이 페이지. 코드가 실제로 동작하는지를 실행으로 확인합니다. JAM에는 통과율, 커버리지, 품질 점수, 위험·매핑 신호를 넘깁니다.</p>
+            </div>
+            <a class="card suite-card c-security" href="https://jhl-labs.github.io/security-cli/">
+              <p class="role">보안 · 25%</p>
+              <h3>security-cli</h3>
+              <p>SCA·SAST·시크릿·IaC 스캐너를 묶어 <code>security-report.json</code>을 냅니다. test-cli와 직접 주고받는 파일은 없고, 둘 다 JAM이 읽습니다.</p>
+            </a>
+            <a class="card suite-card c-spec" href="https://jhl-labs.github.io/spec-cli/">
+              <p class="role">요구사항 · 선택</p>
+              <h3>spec-cli</h3>
+              <p>요구사항 문서를 코드·테스트와 대조합니다. <code>jam full --component spec</code>으로 켜면 검증된 요구사항 비율이 합성에 들어갑니다.</p>
+            </a>
+          </div>
+          <div class="grid g2" style="margin-top: 16px">
+            <div class="card">
+              <h3>JAM에서 실행</h3>
+              <p>
+                JAM이 <code>test-cli run</code>을 <code>--format json</code>으로 호출하고, 출력 디렉터리 아래의
+                <code>test/report.json</code>을 읽습니다. 측정된 컴포넌트만으로 가중치를 다시 정규화합니다.
+              </p>
+              <div class="cmd"><code id="q4">jam full . --out reports/jam-full</code><button type="button" data-copy-target="q4" data-copy-label="복사" data-copied-label="복사됨">복사</button></div>
+              <p style="margin-top: 14px">
+                회귀·플래키·변경 줄 게이트는 <code>--test-baseline</code>, <code>--test-history</code>, <code>--test-diff-base</code>로 test-cli에 그대로 전달됩니다.
+              </p>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>report.json 필드</th><th>JAM 신호</th><th>가중치</th></tr></thead>
+                <tbody>
+                  <tr><td class="k">test.summary</td><td>TEST-PASS · TEST-SKIP-RISK</td><td class="n">0.27</td></tr>
+                  <tr><td class="k">coverage.summary</td><td>TEST-LINE-COV · TEST-BRANCH-COV</td><td class="n">0.32</td></tr>
+                  <tr><td class="k">test.suites<br />coverage.files</td><td>증거 수준, 최저 커버리지 파일, 테스트 밀도, 소스 커버리지, 느린 테스트</td><td class="n">0.41</td></tr>
+                  <tr><td class="k">quality.score</td><td>TEST-QUALITY — 컴포넌트 점수의 상한</td><td class="n">0</td></tr>
+                  <tr><td class="k">risk.files[].riskScore</td><td>TEST-RISK — 위험 hotspot 표시</td><td class="n">0</td></tr>
+                  <tr><td class="k">quality.static<br />.testMappings</td><td>TEST-MAPPING — 테스트가 대응하는 소스 비율</td><td class="n">0</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="note">
+            <strong>같은 증거를 두 번 세지 않습니다.</strong>
+            test-cli의 <code>quality.score</code>는 JAM에서 가중치 없이 상한으로만 쓰입니다: test 컴포넌트 점수 = min(JAM 하위 신호 합성, <code>quality.score</code>).
+            v0.4의 <code>risk</code>와 <code>testMappings</code>는 JAM 0.47부터 가중치 0의 정보 신호로 표시되고 점수를 바꾸지 않습니다.
+            테스트가 실패하면 컴포넌트는 50점을 넘지 못하고, <code>report.json</code>을 읽지 못하면 낮은 점수가 아니라 "측정 못 함"(JAM exit 4)이 됩니다.
+          </p>
+          <div class="links">
+            <a href="https://jhl-labs.github.io/jam/full/">JAM Lite와 Full</a>
+            <a href="https://jhl-labs.github.io/jam/reference/12-jam-lite-full/">합성 규칙과 TEST-* 하위 지표</a>
+            <a href="https://jhl-labs.github.io/security-cli/">security-cli</a>
+            <a href="https://jhl-labs.github.io/spec-cli/">spec-cli</a>
+          </div>
+        </div>
+      </section>
 
-  <section class="block">
-    <h2>v0.4.1 변경점</h2>
-    <ul class="notes">
-      <li>Go 빌드 실패 시 <code>[build failed]</code> 대신 컴파일러 진단을 리포트에 표시.</li>
-      <li>JUnit 수집이 로캘 형식 시간 값과 ANSI/제어 문자를 허용 (파일 전체가 버려지지 않음).</li>
-      <li>위험 분석: 변경이 없는 파일의 오탐 제거, 모노레포 하위 디렉터리 대상의 변경 빈도 집계 수정.</li>
-      <li>타임아웃·중단 시 테스트 프로세스 그룹 전체 종료 (Unix).</li>
-      <li>빌드 제약으로 제외된 Go 파일에는 변경 줄 커버리지를 요구하지 않음.</li>
-      <li>빌드 툴체인 Go 1.27. 리포트 스키마 <span class="kbd">test-cli/report@2</span>와 종료 코드는 그대로입니다.</li>
-    </ul>
-    <p style="margin-top:12px;color:var(--muted);font-size:13px">전체 내역: <a href="https://github.com/jhl-labs/test-cli/releases/tag/v0.4.1">v0.4.1 릴리스 노트</a></p>
-  </section>
+      <section class="section" id="evidence">
+        <div class="wrap">
+          <p class="kicker">Evidence</p>
+          <h2>test-cli는 자기 자신을 test-cli로 검사합니다.</h2>
+          <p class="section-lead">
+            아래 숫자는 v0.4.1 릴리스 바이너리로 이 저장소를 실행한 결과입니다(위 터미널 출력과 같은 실행).
+            CI는 매 변경마다 같은 자기 점검을 돌리고, 이 사이트의 라이브 리포트는 배포할 때마다 다시 만들어집니다.
+          </p>
+          <div class="grid g4">
+            <div class="stat"><span>Go 테스트</span><strong>163</strong><em>9개 패키지 · 실패 0 · 건너뜀 0</em></div>
+            <div class="stat"><span>라인 커버리지</span><strong>83.6%</strong><em>3,982 / 4,763 실행 줄 · 저장소 게이트 80%</em></div>
+            <div class="stat"><span>품질 점수</span><strong>83 · B</strong><em>medium finding 2건을 숨기지 않고 표시</em></div>
+            <div class="stat"><span>외부 Go 모듈</span><strong>0</strong><em>표준 라이브러리만 사용 · 6개 플랫폼 교차 빌드</em></div>
+          </div>
+          <div class="links">
+            <a href="./report/">라이브 리포트</a>
+            <a href="https://github.com/jhl-labs/test-cli/actions/workflows/ci.yml">CI 실행 기록</a>
+            <a href="https://github.com/jhl-labs/test-cli/releases/tag/v0.4.1">v0.4.1 릴리스 노트</a>
+          </div>
+        </div>
+      </section>
 
-  <section class="block" id="download">
-    <h2>다운로드 · v0.4.1</h2>
-    <table class="dl">
-      <thead><tr><th>플랫폼</th><th>아키텍처</th><th>다운로드</th></tr></thead>
-      <tbody>
-        <tr><td>Linux</td><td>x64</td><td><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_linux_amd64.tar.gz">tar.gz</a></td></tr>
-        <tr><td>Linux</td><td>arm64</td><td><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_linux_arm64.tar.gz">tar.gz</a></td></tr>
-        <tr><td>macOS</td><td>Apple Silicon</td><td><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_darwin_arm64.tar.gz">tar.gz</a></td></tr>
-        <tr><td>macOS</td><td>Intel</td><td><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_darwin_amd64.tar.gz">tar.gz</a></td></tr>
-        <tr><td>Windows</td><td>x64</td><td><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_windows_amd64.zip">zip</a></td></tr>
-        <tr><td>Windows</td><td>arm64</td><td><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_windows_arm64.zip">zip</a></td></tr>
-      </tbody>
-    </table>
-    <p style="margin-top:12px;color:var(--muted);font-size:13px">모든 릴리스: <a href="https://github.com/jhl-labs/test-cli/releases">github.com/jhl-labs/test-cli/releases</a> · 체크섬: <a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/SHA256SUMS">SHA256SUMS</a></p>
-  </section>
-</div>
+      <section class="section" id="install">
+        <div class="wrap">
+          <p class="kicker">Install</p>
+          <h2>단일 실행파일. 체크섬을 검증해 설치합니다.</h2>
+          <p class="section-lead">
+            공식 바이너리는 <a href="https://github.com/jhl-labs/test-cli/releases/tag/v0.4.1">jhl-labs/test-cli</a> 릴리스에서 배포합니다.
+            설치 스크립트는 OS·아키텍처에 맞는 파일을 받아 <code>SHA256SUMS</code>로 검증한 뒤 <code>/usr/local/bin</code>에,
+            쓸 수 없으면 <code>./bin</code>에 둡니다.
+          </p>
+          <div class="grid g3">
+            <div class="card">
+              <h3>최신 버전</h3>
+              <div class="cmd"><code id="i1">curl -fsSL https://jhl-labs.github.io/test-cli/install.sh | bash</code><button type="button" data-copy-target="i1" data-copy-label="복사" data-copied-label="복사됨">복사</button></div>
+            </div>
+            <div class="card">
+              <h3>버전·경로 고정 (CI 권장)</h3>
+              <div class="cmd"><code id="i2">curl -fsSL https://jhl-labs.github.io/test-cli/install.sh | VERSION=v0.4.1 INSTALL_DIR="$HOME/.local/bin" bash</code><button type="button" data-copy-target="i2" data-copy-label="복사" data-copied-label="복사됨">복사</button></div>
+            </div>
+            <div class="card">
+              <h3>소스에서 (Go 1.27 이상)</h3>
+              <div class="cmd"><code id="i3">go install github.com/jhl-labs/test-cli/cmd/test-cli@latest</code><button type="button" data-copy-target="i3" data-copy-label="복사" data-copied-label="복사됨">복사</button></div>
+            </div>
+          </div>
+          <div class="table-wrap" id="download" style="margin-top: 16px">
+            <table>
+              <thead><tr><th>플랫폼</th><th>파일</th></tr></thead>
+              <tbody>
+                <tr><td>Linux x64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_linux_amd64.tar.gz">test-cli_v0.4.1_linux_amd64.tar.gz</a></td></tr>
+                <tr><td>Linux arm64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_linux_arm64.tar.gz">test-cli_v0.4.1_linux_arm64.tar.gz</a></td></tr>
+                <tr><td>macOS Apple Silicon</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_darwin_arm64.tar.gz">test-cli_v0.4.1_darwin_arm64.tar.gz</a></td></tr>
+                <tr><td>macOS Intel</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_darwin_amd64.tar.gz">test-cli_v0.4.1_darwin_amd64.tar.gz</a></td></tr>
+                <tr><td>Windows x64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_windows_amd64.zip">test-cli_v0.4.1_windows_amd64.zip</a></td></tr>
+                <tr><td>Windows arm64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_windows_arm64.zip">test-cli_v0.4.1_windows_arm64.zip</a></td></tr>
+                <tr><td>체크섬</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/SHA256SUMS">SHA256SUMS</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            <strong>Windows와 CI.</strong>
+            Windows는 Git Bash에서 같은 스크립트를 쓰거나 위 zip을 받습니다. GitHub Actions에서는
+            <a href="https://github.com/jhl-labs/test-cli-action">test-cli-action</a>이 설치와 실행을 함께 합니다.
+          </p>
+          <div class="links">
+            <a href="https://github.com/jhl-labs/test-cli#readme">README</a>
+            <a href="https://github.com/jhl-labs/test-cli/releases">모든 릴리스</a>
+            <a href="https://github.com/jhl-labs/test-cli">GitHub</a>
+          </div>
+        </div>
+      </section>
+    </main>
 
-<footer>
-  <div class="wrap">
-    test-cli · MIT License · <a href="https://github.com/jhl-labs/test-cli">test-cli</a> ·
-    <a href="https://github.com/jhl-labs/test-cli-action">test-cli-action</a> ·
-    이 페이지의 <a href="report/">리포트 예시</a>는 test-cli가 자기 자신을 테스트해 생성합니다.
-  </div>
-</footer>
-
-<script>
-  function applyTheme(t){document.documentElement.setAttribute('data-theme',t);
-    document.getElementById('tg').textContent = t==='dark' ? '☀️ 라이트' : '🌙 다크';
-    try{localStorage.setItem('tc-theme',t);}catch(e){}}
-  function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');}
-  (function(){var t;try{t=localStorage.getItem('tc-theme');}catch(e){}
-    if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';applyTheme(t);})();
-</script>
-</body>
+    <footer class="suite-footer">
+      <div class="suite-footer-inner">
+        <div class="suite-footer-map">
+          <a data-suite="jam" href="https://jhl-labs.github.io/jam/"><strong>JAM</strong><span>정적 품질 점수 · 합성</span></a>
+          <a data-suite="test-cli" href="https://jhl-labs.github.io/test-cli/"><strong>test-cli</strong><span>테스트 · 커버리지</span></a>
+          <a data-suite="security-cli" href="https://jhl-labs.github.io/security-cli/"><strong>security-cli</strong><span>보안 스캔</span></a>
+          <a data-suite="spec-cli" href="https://jhl-labs.github.io/spec-cli/"><strong>spec-cli</strong><span>요구사항 검증</span></a>
+        </div>
+        <div class="suite-footer-meta">
+          <span>test-cli v0.4.1 · 리포트 스키마 test-cli/report@2 · MIT License</span>
+          <span>JHL Quality Suite · <a href="https://github.com/jhl-labs">jhl-labs</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
 </html>
