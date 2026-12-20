@@ -37,9 +37,18 @@ func analyzeRisk(r *model.Report, root string, stats []sourceFileStat) *model.Ri
 			churn[filepath.ToSlash(line)]++
 		}
 	}
+	// A coverage file already mapped to a file under root (relPath) belongs
+	// to exactly that file; only unmapped entries take part in suffix matching.
+	mapped := map[string]model.FileCoverage{}
 	coverage := map[string]model.FileCoverage{}
 	coveragePaths := make([]string, 0, len(r.Coverage.Files))
 	for _, f := range r.Coverage.Files {
+		if f.RelPath != "" {
+			if _, dup := mapped[f.RelPath]; !dup {
+				mapped[f.RelPath] = f
+			}
+			continue
+		}
 		path := filepath.ToSlash(f.Path)
 		if _, dup := coverage[path]; !dup {
 			coveragePaths = append(coveragePaths, path)
@@ -53,7 +62,11 @@ func analyzeRisk(r *model.Report, root string, stats []sourceFileStat) *model.Ri
 			continue
 		}
 		pct := 0.0
-		if fc, ok := findCoverage(coverage, coveragePaths, s.Path); ok && fc.Lines.Total > 0 {
+		fc, ok := mapped[s.Path]
+		if !ok {
+			fc, ok = findCoverage(coverage, coveragePaths, s.Path)
+		}
+		if ok && fc.Lines.Total > 0 {
 			pct = fc.Lines.Pct
 		}
 		files = append(files, model.RiskFile{Path: s.Path, Language: s.Language, Churn: churn[s.Path], Complexity: s.Complexity, CoveragePct: pct})

@@ -102,7 +102,7 @@ curl -fsSL https://jhl-labs.github.io/test-cli/install.sh | sudo bash
 
 # Pin a version into a directory:
 curl -fsSL https://jhl-labs.github.io/test-cli/install.sh \
-  | VERSION=v0.4.1 INSTALL_DIR="$HOME/.local/bin" bash
+  | VERSION=v0.5.0 INSTALL_DIR="$HOME/.local/bin" bash
 
 # From source:
 go install github.com/jhl-labs/test-cli/cmd/test-cli@latest
@@ -205,6 +205,7 @@ format is rendered from it. Read **this**, not stdout.
   "toolVersion": "v0.1.0 (abc1234)",
   "generatedAt": "2026-06-09T00:00:00Z",
   "root": "/repo",
+  "source": { "commit": "9f2c1e0b6a4d8c7e5f3a1b2c4d6e8f0a1b3c5d7e", "dirty": false },
   "languages": ["go", "python"],
   "test": {
     "summary": { "total": 128, "passed": 124, "failed": 3, "skipped": 1, "errors": 0, "durationMs": 4210 },
@@ -224,7 +225,7 @@ format is rendered from it. Read **this**, not stdout.
     "summary": { "lines": { "covered": 1820, "total": 2200, "pct": 82.7 },
                  "branches": { "covered": 300, "total": 410, "pct": 73.2 } },
     "files": [
-      { "path": "app/users.py", "language": "python",
+      { "path": "app/users.py", "relPath": "app/users.py", "language": "python",
         "lines": { "covered": 40, "total": 48, "pct": 83.3 },
         "branches": { "covered": 8, "total": 12, "pct": 66.7 },
         "lineHits": [ { "line": 1, "hits": 5 }, { "line": 2, "hits": 0 } ] }
@@ -285,6 +286,38 @@ format is rendered from it. Read **this**, not stdout.
 ```
 
 A run is **green** when `test.summary.failed == 0 && test.summary.errors == 0`.
+
+### Provenance: `source` and `relPath` (v0.5.0)
+
+Both fields are additive — the schema id stays `test-cli/report@2`, and reports
+without them remain valid.
+
+| Field | Meaning |
+|---|---|
+| `source.commit` | Full lowercase 40-hex SHA of `HEAD` in the Git work tree that contains `root`. |
+| `source.dirty` | `true` when `git status --porcelain --untracked-files=normal` is non-empty for that work tree, ignoring test-cli's own output directory. The evidence then describes "that commit plus uncommitted changes". |
+| `coverage.files[].relPath` | The same file as `path`, slash-separated and relative to `root`. `path` keeps the coverage tool's spelling (for Go, a module import path such as `github.com/acme/app/internal/calc/calc.go`); `relPath` is the spelling to join with repository paths (`internal/calc/calc.go`). |
+
+- **`source` is omitted entirely** when `root` is not inside a Git work tree,
+  `HEAD` names no commit yet, or git cannot be run. It never carries an empty or
+  guessed commit, so "no `source`" means "provenance unknown", not "clean".
+- `run`, `ingest`, and `analyze` all record the source of the root they are run
+  in, read before any test command starts. `report` re-renders a saved report
+  and keeps the `source` that report already has.
+- `relPath` is omitted when the coverage file cannot be tied to exactly one
+  existing file under `root` (a dependency, a deleted file, or an ambiguous
+  name). Go paths are resolved through the `go.mod` module path; other paths by
+  an unambiguous whole-component suffix match.
+- Git is treated as reading untrusted input: every query runs with a timeout and
+  with `core.fsmonitor`, hooks, pagers, and repository-defined content filters
+  disabled on the command line, so a checkout's `.git/config` cannot make
+  test-cli execute a program.
+- The stdout summary, `report.md`, and the HTML dashboard show the short commit
+  and a `(dirty)` marker next to the tool version.
+
+Consumers that combine several reports (JAM's `jam full`, spec-cli's
+`--require-test-provenance`) use `source` to refuse evidence measured on a
+different commit.
 
 ---
 

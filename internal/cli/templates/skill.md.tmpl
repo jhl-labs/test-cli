@@ -49,11 +49,17 @@ The machine-readable source of truth is `<output-dir>/report.json` (schema
 
 Key fields:
 
+- `source` → `commit` (full HEAD SHA of the Git work tree containing the root)
+  and `dirty` (uncommitted changes, ignoring the report directory). The whole
+  object is absent when the root is not a Git work tree: treat that as
+  "provenance unknown", and do not combine reports whose commits differ.
 - `test.summary` → `total`, `passed`, `failed`, `errors`, `skipped`, `durationMs`
 - `test.suites[].cases[]` → `name`, `status` (`passed|failed|skipped|error`),
   `message`, `detail` (failure output)
 - `coverage.summary.lines` → `{covered, total, pct}`; same for `branches`
-- `coverage.files[]` → per-file `lines`/`branches` and `lineHits[]`
+- `coverage.files[]` → per-file `lines`/`branches` and `lineHits[]`; `path` is
+  the coverage tool's spelling (a module import path for Go) and the optional
+  `relPath` is the same file relative to the project root
 - `quality` → transparent `score`, `grade`, `risk`, weighted `dimensions[]`,
   stable actionable `findings[]`, `slowTests[]`, and `coverageHotspots[]`
 - `quality.static` → per-language source/test inventory and located test smells,

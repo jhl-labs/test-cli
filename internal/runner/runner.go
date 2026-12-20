@@ -58,6 +58,11 @@ func Run(ctx context.Context, opts Options) (*model.Report, error) {
 		Root:        opts.Root,
 	}
 
+	// Provenance is recorded before any test command runs: it identifies the
+	// tree the evidence was measured on, not what the test run left behind.
+	// Ingest and analyze runs record the root they are run in the same way.
+	report.Source = analysis.GitSource(opts.Root, opts.OutDir)
+
 	langSet := map[string]bool{}
 
 	// Explicit ingest mode: parse provided artifacts and finish.

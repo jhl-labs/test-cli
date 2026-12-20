@@ -7,7 +7,6 @@ import (
 	"io"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -46,7 +45,7 @@ func GitChangedLines(root, base string) (map[string][]int, error) {
 	if mergeBase, mergeErr := gitOutput(root, "merge-base", commit, "HEAD"); mergeErr == nil && strings.TrimSpace(string(mergeBase)) != "" {
 		commit = strings.TrimSpace(string(mergeBase))
 	}
-	patch, err := gitOutput(root, "-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff", "--unified=0", "--diff-filter=ACMR", "--relative", commit, "--", ".")
+	patch, err := gitWorktreeOutput(root, "-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=dirty", "--unified=0", "--diff-filter=ACMR", "--relative", commit, "--", ".")
 	if err != nil {
 		return nil, fmt.Errorf("git diff from %q: %w", base, err)
 	}
@@ -126,24 +125,6 @@ func fileLineCount(path string) (int, error) {
 		count++
 	}
 	return count, nil
-}
-
-func gitOutput(root string, args ...string) ([]byte, error) {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = root
-	// Keep stderr out of the parsed result: warnings (CRLF conversion, safe
-	// directory hints) must not be mistaken for commits, paths, or patch text.
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
-		detail := strings.TrimSpace(stderr.String())
-		if detail != "" {
-			return nil, fmt.Errorf("%w: %s", err, detail)
-		}
-		return nil, err
-	}
-	return out, nil
 }
 
 func parseGitPatch(patch []byte) map[string][]int {

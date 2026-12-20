@@ -793,3 +793,146 @@ func TestVersionAndHelp(t *testing.T) {
 		t.Errorf("unknown command exit = %d, want %d", code, ExitUsage)
 	}
 }
+
+const provenanceJUnit = `<testsuites><testsuite name="s"><testcase name="ok" time="0.1"/></testsuite></testsuites>`
+
+func readReportJSON(t *testing.T, path string) (model.Report, map[string]json.RawMessage) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rep model.Report
+	if err := json.Unmarshal(data, &rep); err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		t.Fatal(err)
+	}
+	return rep, raw
+}
+
+func TestIngestOutsideGitWritesNoSourceKey(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(dir))
+	junit := filepath.Join(dir, "junit.xml")
+	if err := os.WriteFile(junit, []byte(provenanceJUnit), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "out")
+	var stdout, stderr bytes.Buffer
+	if code := Run([]string{"ingest", dir, "--tests", junit, "-o", out, "--format", "json,stdout"}, &stdout, &stderr); code != ExitOK {
+		t.Fatalf("exit = %d\nstderr: %s", code, stderr.String())
+	}
+	_, raw := readReportJSON(t, filepath.Join(out, "report.json"))
+	if value, present := raw["source"]; present {
+		t.Fatalf("report outside a Git work tree carries source: %s", value)
+	}
+	if bytes.Contains(stdout.Bytes(), []byte("source:")) {
+		t.Errorf("stdout shows a source outside Git:\n%s", stdout.String())
+	}
+}
+
+// ingest builds a report from existing artifacts; it still records the source
+// of the root it is run in, the output directory inside the root does not make
+// the tree dirty, and a later re-render keeps both additive fields.
+func TestIngestInGitRecordsSourceAndGoRelPath(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	artifacts := t.TempDir() // outside the repository: inputs must not dirty it
+	write := func(path, content string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(root, "go.mod"), "module example.test/prov\n\ngo 1.24\n")
+	write(filepath.Join(root, "calc.go"), "package prov\n\nfunc Add(a, b int) int {\n\treturn a + b\n}\n")
+	write(filepath.Join(root, "sub", "calc.go"), "package sub\n\nfunc Neg(a int) int {\n\treturn -a\n}\n")
+	runCLIGit(t, root, "init", "-q")
+	runCLIGit(t, root, "add", ".")
+	runCLIGit(t, root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c1")
+	head, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	commit := string(bytes.TrimSpace(head))
+
+	junit := filepath.Join(artifacts, "junit.xml")
+	profile := filepath.Join(artifacts, "coverage.out")
+	write(junit, provenanceJUnit)
+	write(profile, "mode: set\nexample.test/prov/calc.go:3.24,5.2 1 1\nexample.test/prov/sub/calc.go:3.22,5.2 1 0\n")
+
+	out := filepath.Join(root, "reports", "test")
+	args := []string{"ingest", root, "--tests", junit, "--coverage", profile, "-o", out, "--format", "json,stdout"}
+	var stdout, stderr bytes.Buffer
+	if code := Run(args, &stdout, &stderr); code != ExitOK {
+		t.Fatalf("exit = %d\nstderr: %s", code, stderr.String())
+	}
+	rep, raw := readReportJSON(t, filepath.Join(out, "report.json"))
+	if rep.Schema != "test-cli/report@2" {
+		t.Errorf("schema = %q, the additive fields must not bump it", rep.Schema)
+	}
+	if got := string(raw["source"]); got != "{\n    \"commit\": \""+commit+"\",\n    \"dirty\": false\n  }" {
+		t.Fatalf("source = %s, want commit %s and dirty=false", got, commit)
+	}
+	if !bytes.Contains(stdout.Bytes(), []byte("source: "+commit[:12]+"\n")) {
+		t.Errorf("stdout missing source line:\n%s", stdout.String())
+	}
+	rel := map[string]string{}
+	for _, f := range rep.Coverage.Files {
+		rel[f.Path] = f.RelPath
+	}
+	if rel["example.test/prov/calc.go"] != "calc.go" || rel["example.test/prov/sub/calc.go"] != "sub/calc.go" || len(rel) != 2 {
+		t.Fatalf("relPath mapping = %v", rel)
+	}
+
+	// Second run: the first run's reports now exist inside the root.
+	stdout.Reset()
+	stderr.Reset()
+	if code := Run(args, &stdout, &stderr); code != ExitOK {
+		t.Fatalf("second run exit = %d\nstderr: %s", code, stderr.String())
+	}
+	rep, _ = readReportJSON(t, filepath.Join(out, "report.json"))
+	if rep.Source == nil || rep.Source.Commit != commit || rep.Source.Dirty {
+		t.Fatalf("own output directory made the source dirty: %+v", rep.Source)
+	}
+
+	// Re-rendering elsewhere, without source access, keeps the recorded evidence.
+	rerendered := filepath.Join(t.TempDir(), "again")
+	stdout.Reset()
+	stderr.Reset()
+	if code := Run([]string{"report", "--in", filepath.Join(out, "report.json"), "-o", rerendered, "--format", "json"}, &stdout, &stderr); code != ExitOK {
+		t.Fatalf("report exit = %d\nstderr: %s", code, stderr.String())
+	}
+	again, _ := readReportJSON(t, filepath.Join(rerendered, "report.json"))
+	if again.Source == nil || *again.Source != *rep.Source {
+		t.Errorf("re-render changed source: %+v", again.Source)
+	}
+	for _, f := range again.Coverage.Files {
+		if f.RelPath != rel[f.Path] {
+			t.Errorf("re-render changed relPath of %s: %q", f.Path, f.RelPath)
+		}
+	}
+
+	// An uncommitted edit is reported as dirty at the same commit.
+	write(filepath.Join(root, "calc.go"), "package prov\n\nfunc Add(a, b int) int {\n\treturn b + a\n}\n")
+	stdout.Reset()
+	stderr.Reset()
+	if code := Run(args, &stdout, &stderr); code != ExitOK {
+		t.Fatalf("dirty run exit = %d\nstderr: %s", code, stderr.String())
+	}
+	rep, _ = readReportJSON(t, filepath.Join(out, "report.json"))
+	if rep.Source == nil || rep.Source.Commit != commit || !rep.Source.Dirty {
+		t.Fatalf("source = %+v, want dirty at %s", rep.Source, commit)
+	}
+	if !bytes.Contains(stdout.Bytes(), []byte("source: "+commit[:12]+" (dirty)\n")) {
+		t.Errorf("stdout missing dirty marker:\n%s", stdout.String())
+	}
+}

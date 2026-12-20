@@ -15,6 +15,9 @@ func WriteStdout(r *model.Report, w io.Writer) {
 	ts := r.Test.Summary
 	fmt.Fprintf(w, "test-cli %s\n", r.ToolVersion)
 	fmt.Fprintf(w, "root: %s\n", r.Root)
+	if label := SourceLabel(r.Source); label != "" {
+		fmt.Fprintf(w, "source: %s\n", label)
+	}
 	if len(r.Languages) > 0 {
 		fmt.Fprintf(w, "languages: %s\n", strings.Join(r.Languages, ", "))
 	}
@@ -129,6 +132,9 @@ func writeMarkdown(r *model.Report, path string) error {
 	b.WriteString("# Test Report\n\n")
 	fmt.Fprintf(&b, "**Status:** %s &nbsp;·&nbsp; **Tool:** `test-cli %s` &nbsp;·&nbsp; **Generated:** %s\n\n",
 		badge, r.ToolVersion, r.GeneratedAt.UTC().Format("2006-01-02 15:04:05 UTC"))
+	if label := SourceLabel(r.Source); label != "" {
+		fmt.Fprintf(&b, "**Source:** `%s`\n\n", label)
+	}
 	if len(r.Languages) > 0 {
 		fmt.Fprintf(&b, "**Languages:** %s\n\n", strings.Join(r.Languages, ", "))
 	}
@@ -380,6 +386,23 @@ func sortedKeys(m map[string]*langStats) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// SourceLabel renders report provenance for people: the short commit, plus a
+// "dirty" marker when the work tree had uncommitted changes. It is empty when
+// the report carries no source (not a Git work tree, or an older report).
+func SourceLabel(source *model.Source) string {
+	if source == nil || source.Commit == "" {
+		return ""
+	}
+	label := source.Commit
+	if len(label) > 12 {
+		label = label[:12]
+	}
+	if source.Dirty {
+		label += " (dirty)"
+	}
+	return label
 }
 
 func truncate(s string, n int) string {

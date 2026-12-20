@@ -101,6 +101,7 @@ type dashboardView struct {
 	ToolVersion string
 	GeneratedAt string
 	Root        string
+	Source      string // short commit with a dirty marker; empty when unknown
 	Status      string // PASS / FAIL
 	StatusClass string
 	Languages   []string
@@ -155,6 +156,7 @@ func buildDashboard(r *model.Report) dashboardView {
 		ToolVersion: r.ToolVersion,
 		GeneratedAt: r.GeneratedAt.UTC().Format("2006-01-02 15:04:05 UTC"),
 		Root:        r.Root,
+		Source:      SourceLabel(r.Source),
 		Languages:   r.Languages,
 		Test:        r.Test.Summary,
 		PassRate:    pct1(r.Test.Summary.PassRate() * 100),

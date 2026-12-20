@@ -12,7 +12,7 @@
     <h1>Test &amp; Coverage Report</h1>
     <span class="badge {{.StatusClass}}">{{.Status}}</span>
   </header>
-  <div class="sub">test-cli {{.ToolVersion}} · generated {{.GeneratedAt}}{{if .Languages}} · {{range $i, $l := .Languages}}{{if $i}}, {{end}}{{$l}}{{end}}{{end}}</div>
+  <div class="sub">test-cli {{.ToolVersion}} · generated {{.GeneratedAt}}{{if .Source}} · source {{.Source}}{{end}}{{if .Languages}} · {{range $i, $l := .Languages}}{{if $i}}, {{end}}{{$l}}{{end}}{{end}}</div>
 
   <nav class="report-nav"><strong>Overview</strong><a href="insights.html">QA insights</a>{{if .HasCoverage}}<a href="coverage/index.html">Coverage maps</a>{{end}}</nav>
 

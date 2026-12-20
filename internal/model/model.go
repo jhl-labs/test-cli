@@ -32,12 +32,27 @@ type Report struct {
 	ToolVersion string         `json:"toolVersion"`
 	GeneratedAt time.Time      `json:"generatedAt"`
 	Root        string         `json:"root"`
+	Source      *Source        `json:"source,omitempty"`
 	Languages   []string       `json:"languages"`
 	Test        TestReport     `json:"test"`
 	Coverage    CoverageReport `json:"coverage"`
 	Quality     QualityReport  `json:"quality"`
 	Risk        *RiskAnalysis  `json:"risk,omitempty"`
 	Messages    []string       `json:"messages,omitempty"`
+}
+
+// Source binds the report to the source revision it was measured on, so a
+// consumer combining several reports can refuse evidence from different
+// commits. It is omitted entirely when the root is not inside a Git work tree
+// (or git could not be run); it never carries an empty or guessed commit.
+type Source struct {
+	// Commit is the full lowercase 40-hex SHA of HEAD in the Git work tree that
+	// contains the report root.
+	Commit string `json:"commit"`
+	// Dirty reports uncommitted changes in that work tree (tracked or
+	// untracked, ignoring the tool's own output directory): the evidence then
+	// describes "Commit plus local edits".
+	Dirty bool `json:"dirty"`
 }
 
 // TestReport aggregates all test suites discovered across all languages.
@@ -129,7 +144,12 @@ func (m *Metric) Recompute() {
 // FileCoverage holds per-file coverage including per-line hit counts used to
 // render the code-cov style heatmap.
 type FileCoverage struct {
-	Path     string    `json:"path"`
+	Path string `json:"path"`
+	// RelPath is the slash-separated path of the same file relative to the
+	// report root, set only when Path could be mapped to an existing file
+	// beneath it. Path keeps the coverage tool's own spelling (a module import
+	// path for Go); RelPath is the spelling to join with repository paths.
+	RelPath  string    `json:"relPath,omitempty"`
 	Language string    `json:"language,omitempty"`
 	Lines    Metric    `json:"lines"`
 	Branches Metric    `json:"branches"`
@@ -263,6 +283,9 @@ func mergeCoverageFiles(files []FileCoverage) []FileCoverage {
 		}
 		if a.file.Language == "" {
 			a.file.Language = incoming.Language
+		}
+		if a.file.RelPath == "" {
+			a.file.RelPath = incoming.RelPath
 		}
 		if betterMetric(incoming.Lines, a.file.Lines) {
 			a.file.Lines = incoming.Lines

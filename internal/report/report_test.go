@@ -373,3 +373,80 @@ func TestHTMLIncludesRiskHotspots(t *testing.T) {
 		t.Errorf("html missing risk section")
 	}
 }
+
+func TestSummariesShowSourceCommitAndDirtyMarker(t *testing.T) {
+	const commit = "0123456789abcdef0123456789abcdef01234567"
+	render := func(source *model.Source) (stdout, markdown, html string) {
+		r := sampleReport()
+		r.Source = source
+		var b strings.Builder
+		WriteStdout(r, &b)
+		dir := t.TempDir()
+		for _, format := range []string{FormatMarkdown, FormatHTML} {
+			if _, err := Write(r, format, dir, ""); err != nil {
+				t.Fatal(err)
+			}
+		}
+		md, err := os.ReadFile(filepath.Join(dir, "report.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, err := os.ReadFile(filepath.Join(dir, "index.html"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b.String(), string(md), string(page)
+	}
+
+	stdout, markdown, html := render(&model.Source{Commit: commit})
+	if !strings.Contains(stdout, "source: 0123456789ab\n") {
+		t.Errorf("stdout missing clean source line:\n%s", stdout)
+	}
+	if !strings.Contains(markdown, "**Source:** `0123456789ab`") {
+		t.Errorf("markdown missing source:\n%s", markdown)
+	}
+	if !strings.Contains(html, "source 0123456789ab") || strings.Contains(html, "(dirty)") {
+		t.Errorf("html header should show a clean short commit")
+	}
+
+	stdout, markdown, html = render(&model.Source{Commit: commit, Dirty: true})
+	for name, text := range map[string]string{"stdout": stdout, "markdown": markdown, "html": html} {
+		if !strings.Contains(text, "0123456789ab (dirty)") {
+			t.Errorf("%s missing dirty marker", name)
+		}
+	}
+
+	stdout, markdown, html = render(nil)
+	for name, text := range map[string]string{"stdout": stdout, "markdown": markdown, "html": html} {
+		if strings.Contains(strings.ToLower(text), "source:") || strings.Contains(text, "**Source:**") || strings.Contains(text, "· source ") {
+			t.Errorf("%s shows a source although the report has none", name)
+		}
+	}
+}
+
+func TestJSONSourceIsOmittedWhenUnknownAndExactWhenKnown(t *testing.T) {
+	r := sampleReport()
+	data, err := Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), `"source"`) {
+		t.Errorf("report without provenance must not carry a source key")
+	}
+	if strings.Contains(string(data), `"relPath"`) {
+		t.Errorf("unmapped coverage file must not carry relPath")
+	}
+	r.Source = &model.Source{Commit: "0123456789abcdef0123456789abcdef01234567"}
+	r.Coverage.Files[0].RelPath = "a.go"
+	data, err = Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "\"source\": {\n    \"commit\": \"0123456789abcdef0123456789abcdef01234567\",\n    \"dirty\": false\n  }"
+	if !strings.Contains(string(data), want) {
+		t.Errorf("source block not as specified:\n%s", data)
+	}
+	if !strings.Contains(string(data), `"relPath": "a.go"`) {
+		t.Errorf("relPath missing from JSON")
+	}
+}

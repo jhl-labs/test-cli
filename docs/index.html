@@ -56,7 +56,7 @@
     <div class="hero">
       <div class="hero-inner">
         <div>
-          <p class="eyebrow">test-cli v0.4.1 · report@2</p>
+          <p class="eyebrow">test-cli v0.5.0 · report@2</p>
           <h1>여섯 개 언어의 테스트,<br />하나의 리포트</h1>
           <p class="lead">
             test-cli는 프로젝트의 언어를 감지해 테스트를 커버리지와 함께 실행하고, 결과를 언어와 무관한 스키마 하나로 정규화합니다.
@@ -75,19 +75,22 @@
         </div>
 
         <div class="term" aria-label="실제 실행 결과 예시">
-          <div class="term-bar"><span>jhl-labs/test-cli · 자기 저장소 실측</span><span>v0.4.1 릴리스 바이너리</span></div>
+          <div class="term-bar"><span>jhl-labs/test-cli · 자기 저장소 실측</span><span>v0.5.0 빌드 · 릴리스 전 작업 트리</span></div>
           <pre><code><span class="p">$</span> test-cli run . --lang go --profile ci --quiet
-test-cli v0.4.1 (54cab71)
+test-cli v0.5.0 (30e5be0)
+source: 30e5be04e9a2 (dirty)
 languages: go
 <span class="hl">result: PASS</span>
-<span class="hl">quality: 83/100 (grade B, low risk; findings 0 critical, 0 high, 2 medium)</span>
-tests: 163 (passed 163, failed 0, errors 0, skipped 0) in 3.08s
-coverage: lines 83.6% (3982/4763)
+<span class="hl">quality: 84/100 (grade B, low risk; findings 0 critical, 0 high, 2 medium)</span>
+tests: 183 (passed 183, failed 0, errors 0, skipped 0) in 5.43s
+coverage: lines 84.0% (4209/5012)
 
 lowest coverage:
   0.0%   github.com/jhl-labs/test-cli/cmd/test-cli/main.go
-  42.9%  github.com/jhl-labs/test-cli/internal/report/json.go
   59.0%  github.com/jhl-labs/test-cli/internal/cli/detect.go
+  69.1%  github.com/jhl-labs/test-cli/internal/cli/run.go
+  71.4%  github.com/jhl-labs/test-cli/internal/report/json.go
+  71.4%  github.com/jhl-labs/test-cli/internal/runner/proc_unix.go
 
 quality findings:
   MEDIUM   PERF-001   Slow-test outliers — 1 test(s) slower than 1000 ms
@@ -269,6 +272,8 @@ quality findings:
                   <tr><td class="k">quality.score</td><td>TEST-QUALITY — 컴포넌트 점수의 상한</td><td class="n">0</td></tr>
                   <tr><td class="k">risk.files[].riskScore</td><td>TEST-RISK — 위험 hotspot 표시</td><td class="n">0</td></tr>
                   <tr><td class="k">quality.static<br />.testMappings</td><td>TEST-MAPPING — 테스트가 대응하는 소스 비율</td><td class="n">0</td></tr>
+                  <tr><td class="k">source.commit<br />source.dirty</td><td>TEST-SOURCE — 테스트 증거와 스캔한 커밋의 결속 판정</td><td class="n">0</td></tr>
+                  <tr><td class="k">coverage.files[]<br />.lineHits · .relPath</td><td>FULL-CRAP — 복잡한데 테스트되지 않은 함수(함수별 CRAP 점수)</td><td class="n">0</td></tr>
                 </tbody>
               </table>
             </div>
@@ -277,6 +282,9 @@ quality findings:
             <strong>같은 증거를 두 번 세지 않습니다.</strong>
             test-cli의 <code>quality.score</code>는 JAM에서 가중치 없이 상한으로만 쓰입니다: test 컴포넌트 점수 = min(JAM 하위 신호 합성, <code>quality.score</code>).
             v0.4의 <code>risk</code>와 <code>testMappings</code>는 JAM 0.47부터 가중치 0의 정보 신호로 표시되고 점수를 바꾸지 않습니다.
+            v0.5부터 <code>report.json</code>은 <code>source</code>(측정한 Git 작업 트리의 <code>HEAD</code> 커밋과 미커밋 변경 여부)를 담습니다.
+            JAM 0.48은 이것으로 테스트 증거를 자신이 스캔한 커밋에 결속하고(<code>TEST-SOURCE</code>), 커밋이 다르면 낮은 점수가 아니라 측정 오류로 보고 합성에서 뺍니다.
+            또 <code>lineHits</code>와 저장소 상대 경로 <code>relPath</code>를 JAM의 함수 단위 복잡도와 이어 함수별 CRAP 점수(<code>FULL-CRAP</code>)를 계산합니다. 두 신호 모두 가중치 0입니다.
             테스트가 실패하면 컴포넌트는 50점을 넘지 못하고, <code>report.json</code>을 읽지 못하면 낮은 점수가 아니라 "측정 못 함"(JAM exit 4)이 됩니다.
           </p>
           <div class="links">
@@ -293,19 +301,19 @@ quality findings:
           <p class="kicker">Evidence</p>
           <h2>test-cli는 자기 자신을 test-cli로 검사합니다.</h2>
           <p class="section-lead">
-            아래 숫자는 v0.4.1 릴리스 바이너리로 이 저장소를 실행한 결과입니다(위 터미널 출력과 같은 실행).
+            아래 숫자는 v0.5.0 빌드로 이 저장소를 실행한 결과입니다(위 터미널 출력과 같은 실행).
             CI는 매 변경마다 같은 자기 점검을 돌리고, 이 사이트의 라이브 리포트는 배포할 때마다 다시 만들어집니다.
           </p>
           <div class="grid g4">
-            <div class="stat"><span>Go 테스트</span><strong>163</strong><em>9개 패키지 · 실패 0 · 건너뜀 0</em></div>
-            <div class="stat"><span>라인 커버리지</span><strong>83.6%</strong><em>3,982 / 4,763 실행 줄 · 저장소 게이트 80%</em></div>
-            <div class="stat"><span>품질 점수</span><strong>83 · B</strong><em>medium finding 2건을 숨기지 않고 표시</em></div>
+            <div class="stat"><span>Go 테스트</span><strong>183</strong><em>9개 패키지 · 실패 0 · 건너뜀 0</em></div>
+            <div class="stat"><span>라인 커버리지</span><strong>84.0%</strong><em>4,209 / 5,012 실행 줄 · 저장소 게이트 80%</em></div>
+            <div class="stat"><span>품질 점수</span><strong>84 · B</strong><em>medium finding 2건을 숨기지 않고 표시</em></div>
             <div class="stat"><span>외부 Go 모듈</span><strong>0</strong><em>표준 라이브러리만 사용 · 6개 플랫폼 교차 빌드</em></div>
           </div>
           <div class="links">
             <a href="./report/">라이브 리포트</a>
             <a href="https://github.com/jhl-labs/test-cli/actions/workflows/ci.yml">CI 실행 기록</a>
-            <a href="https://github.com/jhl-labs/test-cli/releases/tag/v0.4.1">v0.4.1 릴리스 노트</a>
+            <a href="https://github.com/jhl-labs/test-cli/releases/tag/v0.5.0">v0.5.0 릴리스 노트</a>
           </div>
         </div>
       </section>
@@ -315,7 +323,7 @@ quality findings:
           <p class="kicker">Install</p>
           <h2>단일 실행파일. 체크섬을 검증해 설치합니다.</h2>
           <p class="section-lead">
-            공식 바이너리는 <a href="https://github.com/jhl-labs/test-cli/releases/tag/v0.4.1">jhl-labs/test-cli</a> 릴리스에서 배포합니다.
+            공식 바이너리는 <a href="https://github.com/jhl-labs/test-cli/releases/tag/v0.5.0">jhl-labs/test-cli</a> 릴리스에서 배포합니다.
             설치 스크립트는 OS·아키텍처에 맞는 파일을 받아 <code>SHA256SUMS</code>로 검증한 뒤 <code>/usr/local/bin</code>에,
             쓸 수 없으면 <code>./bin</code>에 둡니다.
           </p>
@@ -326,7 +334,7 @@ quality findings:
             </div>
             <div class="card">
               <h3>버전·경로 고정 (CI 권장)</h3>
-              <div class="cmd"><code id="i2">curl -fsSL https://jhl-labs.github.io/test-cli/install.sh | VERSION=v0.4.1 INSTALL_DIR="$HOME/.local/bin" bash</code><button type="button" data-copy-target="i2" data-copy-label="복사" data-copied-label="복사됨">복사</button></div>
+              <div class="cmd"><code id="i2">curl -fsSL https://jhl-labs.github.io/test-cli/install.sh | VERSION=v0.5.0 INSTALL_DIR="$HOME/.local/bin" bash</code><button type="button" data-copy-target="i2" data-copy-label="복사" data-copied-label="복사됨">복사</button></div>
             </div>
             <div class="card">
               <h3>소스에서 (Go 1.27 이상)</h3>
@@ -337,13 +345,13 @@ quality findings:
             <table>
               <thead><tr><th>플랫폼</th><th>파일</th></tr></thead>
               <tbody>
-                <tr><td>Linux x64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_linux_amd64.tar.gz">test-cli_v0.4.1_linux_amd64.tar.gz</a></td></tr>
-                <tr><td>Linux arm64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_linux_arm64.tar.gz">test-cli_v0.4.1_linux_arm64.tar.gz</a></td></tr>
-                <tr><td>macOS Apple Silicon</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_darwin_arm64.tar.gz">test-cli_v0.4.1_darwin_arm64.tar.gz</a></td></tr>
-                <tr><td>macOS Intel</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_darwin_amd64.tar.gz">test-cli_v0.4.1_darwin_amd64.tar.gz</a></td></tr>
-                <tr><td>Windows x64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_windows_amd64.zip">test-cli_v0.4.1_windows_amd64.zip</a></td></tr>
-                <tr><td>Windows arm64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/test-cli_v0.4.1_windows_arm64.zip">test-cli_v0.4.1_windows_arm64.zip</a></td></tr>
-                <tr><td>체크섬</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.4.1/SHA256SUMS">SHA256SUMS</a></td></tr>
+                <tr><td>Linux x64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.5.0/test-cli_v0.5.0_linux_amd64.tar.gz">test-cli_v0.5.0_linux_amd64.tar.gz</a></td></tr>
+                <tr><td>Linux arm64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.5.0/test-cli_v0.5.0_linux_arm64.tar.gz">test-cli_v0.5.0_linux_arm64.tar.gz</a></td></tr>
+                <tr><td>macOS Apple Silicon</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.5.0/test-cli_v0.5.0_darwin_arm64.tar.gz">test-cli_v0.5.0_darwin_arm64.tar.gz</a></td></tr>
+                <tr><td>macOS Intel</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.5.0/test-cli_v0.5.0_darwin_amd64.tar.gz">test-cli_v0.5.0_darwin_amd64.tar.gz</a></td></tr>
+                <tr><td>Windows x64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.5.0/test-cli_v0.5.0_windows_amd64.zip">test-cli_v0.5.0_windows_amd64.zip</a></td></tr>
+                <tr><td>Windows arm64</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.5.0/test-cli_v0.5.0_windows_arm64.zip">test-cli_v0.5.0_windows_arm64.zip</a></td></tr>
+                <tr><td>체크섬</td><td class="k"><a href="https://github.com/jhl-labs/test-cli/releases/download/v0.5.0/SHA256SUMS">SHA256SUMS</a></td></tr>
               </tbody>
             </table>
           </div>
@@ -370,7 +378,7 @@ quality findings:
           <a data-suite="spec-cli" href="https://jhl-labs.github.io/spec-cli/"><strong>spec-cli</strong><span>요구사항 검증</span></a>
         </div>
         <div class="suite-footer-meta">
-          <span>test-cli v0.4.1 · 리포트 스키마 test-cli/report@2 · MIT License</span>
+          <span>test-cli v0.5.0 · 리포트 스키마 test-cli/report@2 · MIT License</span>
           <span>JHL Quality Suite · <a href="https://github.com/jhl-labs">jhl-labs</a></span>
         </div>
       </div>

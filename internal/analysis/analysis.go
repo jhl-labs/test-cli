@@ -37,9 +37,12 @@ func Evaluate(r *model.Report, root string) {
 	q := model.QualityReport{Static: r.Quality.Static, Comparison: previousComparison, History: previousHistory, Changes: previousChanges}
 	var sourceStats []sourceFileStat
 	if root != "" {
-		if scanned, stats, ok := scanProject(root); ok {
+		if scanned, stats, index, ok := scanProjectIndex(root); ok {
 			q.Static = scanned
 			sourceStats = stats
+			// Only a readable root can confirm (or refute) a mapping; without
+			// one, relPath values already in a re-rendered report are kept.
+			assignRelPaths(r.Coverage.Files, index)
 		}
 	}
 	if len(r.Languages) == 0 {
@@ -352,6 +355,25 @@ type sourceFileStat struct {
 }
 
 func scanProject(root string) (model.StaticAnalysis, []sourceFileStat, bool) {
+	out, stats, _, ok := scanProjectIndex(root)
+	return out, stats, ok
+}
+
+// projectIndex lists what the scanProject walk saw, for mapping coverage
+// paths back onto files under the root.
+type projectIndex struct {
+	files   []string // every scanned source and test file, relative to root
+	goMods  []string // directories (relative to root, "." for root) holding a go.mod
+	rootAbs string   // symlink-resolved root
+}
+
+func scanProjectIndex(root string) (model.StaticAnalysis, []sourceFileStat, projectIndex, bool) {
+	var index projectIndex
+	out, stats, ok := scanProjectInto(root, &index)
+	return out, stats, index, ok
+}
+
+func scanProjectInto(root string, index *projectIndex) (model.StaticAnalysis, []sourceFileStat, bool) {
 	var out model.StaticAnalysis
 	var stats []sourceFileStat
 	var testStats []testFileStat
@@ -367,6 +389,7 @@ func scanProject(root string) (model.StaticAnalysis, []sourceFileStat, bool) {
 		return out, nil, false
 	}
 	root = resolvedRoot
+	index.rootAbs = root
 	type counts struct{ sourceFiles, testFiles, sourceLines, testLines int }
 	byLang := map[string]*counts{}
 	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
@@ -376,6 +399,12 @@ func scanProject(root string) (model.StaticAnalysis, []sourceFileStat, bool) {
 		if entry.IsDir() {
 			if path != root && ignoredDir(entry.Name()) {
 				return filepath.SkipDir
+			}
+			return nil
+		}
+		if entry.Name() == "go.mod" && entry.Type().IsRegular() {
+			if dir, err := filepath.Rel(root, filepath.Dir(path)); err == nil {
+				index.goMods = append(index.goMods, filepath.ToSlash(dir))
 			}
 			return nil
 		}
@@ -396,6 +425,7 @@ func scanProject(root string) (model.StaticAnalysis, []sourceFileStat, bool) {
 			rel = path
 		}
 		rel = filepath.ToSlash(rel)
+		index.files = append(index.files, rel)
 		lines := countLOC(data)
 		c := byLang[language]
 		if c == nil {
