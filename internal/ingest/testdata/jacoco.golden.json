@@ -1,0 +1,64 @@
+[
+  {
+    "path": "com/example/A.java",
+    "language": "java",
+    "lines": {
+      "covered": 1,
+      "total": 3,
+      "pct": 0
+    },
+    "branches": {
+      "covered": 1,
+      "total": 4,
+      "pct": 0
+    },
+    "lineHits": [
+      {
+        "line": 1,
+        "hits": 1
+      },
+      {
+        "line": 2,
+        "hits": 0
+      },
+      {
+        "line": 3,
+        "hits": 0
+      }
+    ]
+  },
+  {
+    "path": "com/example/Empty.java",
+    "language": "java",
+    "lines": {
+      "covered": 0,
+      "total": 0,
+      "pct": 0
+    },
+    "branches": {
+      "covered": 0,
+      "total": 0,
+      "pct": 0
+    }
+  },
+  {
+    "path": "Root.java",
+    "language": "java",
+    "lines": {
+      "covered": 1,
+      "total": 1,
+      "pct": 0
+    },
+    "branches": {
+      "covered": 0,
+      "total": 0,
+      "pct": 0
+    },
+    "lineHits": [
+      {
+        "line": 4,
+        "hits": 1
+      }
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="test-cli" tests="1" failures="0" errors="0" skipped="0" time="0.005">
+  <testsuite name="pkg" tests="1" failures="0" errors="0" skipped="0" time="0.005" language="go">
+    <testcase name="TestA" time="0.005"></testcase>
+  </testsuite>
+</testsuites>

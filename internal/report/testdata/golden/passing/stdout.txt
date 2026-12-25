@@ -1,0 +1,11 @@
+test-cli v9.9.9-golden
+root: /repo
+source: abc1234
+languages: go
+result: PASS
+quality: 97/100 (grade A, low risk; findings 0 critical, 0 high, 0 medium)
+baseline: NO MATERIAL REGRESSION (score +0, line coverage +0.0pt, failures +0; new 0, resolved 0)
+changes: n/a vs HEAD~1 (0 source files, 0 changed lines, 0/0 executable lines covered; 0 file(s) without evidence)
+history: 1 runs (0 flaky; score slope +0.00/run, line coverage +0.00pt/run, duration +0ms/run)
+tests: 1 (passed 1, failed 0, errors 0, skipped 0) in 0.01s
+coverage: lines 100.0% (3/3)

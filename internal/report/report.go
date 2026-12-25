@@ -10,19 +10,46 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 
 	"github.com/jhl-labs/test-cli/internal/model"
 )
 
 // Format identifiers accepted by --format.
 const (
-	FormatStdout    = "stdout"
-	FormatJSON      = "json"
-	FormatJUnit     = "junit"
+	// FormatStdout is the concise console summary (written to a writer, not a file).
+	FormatStdout = "stdout"
+	// FormatJSON is the normalized report document, report.json.
+	FormatJSON = "json"
+	// FormatJUnit is the aggregated JUnit XML, junit.xml.
+	FormatJUnit = "junit"
+	// FormatCobertura is the aggregated Cobertura coverage XML.
 	FormatCobertura = "cobertura"
-	FormatMarkdown  = "markdown"
-	FormatHTML      = "html"
+	// FormatMarkdown is the human-readable report.md.
+	FormatMarkdown = "markdown"
+	// FormatHTML is the dashboard site: overview, insights and coverage heatmaps.
+	FormatHTML = "html"
+)
+
+// Conventional output filenames; CI jobs and agents locate artifacts by these.
+const (
+	fileNameJSON      = "report.json"
+	fileNameJUnit     = "junit.xml"
+	fileNameCobertura = "coverage.cobertura.xml"
+	fileNameMarkdown  = "report.md"
+	fileNameHTML      = "index.html"
+)
+
+// Permissions for generated report directories and files.
+const (
+	dirPerm  = 0o755
+	filePerm = 0o644
+)
+
+// Lower bounds, in percent, of the coverage grade bands.
+const (
+	gradeHighMinPct   = 90
+	gradeGoodMinPct   = 75
+	gradeMediumMinPct = 50
 )
 
 // AllFormats lists every renderable format (stdout excluded; it is implicit).
@@ -32,15 +59,15 @@ var AllFormats = []string{FormatJSON, FormatJUnit, FormatCobertura, FormatMarkdo
 func FileName(format string) string {
 	switch format {
 	case FormatJSON:
-		return "report.json"
+		return fileNameJSON
 	case FormatJUnit:
-		return "junit.xml"
+		return fileNameJUnit
 	case FormatCobertura:
-		return "coverage.cobertura.xml"
+		return fileNameCobertura
 	case FormatMarkdown:
-		return "report.md"
+		return fileNameMarkdown
 	case FormatHTML:
-		return "index.html"
+		return fileNameHTML
 	default:
 		return format
 	}
@@ -51,35 +78,30 @@ func FileName(format string) string {
 // returns the path(s) produced. root is the project root, needed by the HTML
 // coverage heatmap to read source files.
 func Write(r *model.Report, format, outDir, root string) ([]string, error) {
-	switch format {
-	case FormatJSON:
-		p := filepath.Join(outDir, FileName(format))
-		return one(p), writeJSON(r, p)
-	case FormatJUnit:
-		p := filepath.Join(outDir, FileName(format))
-		return one(p), writeJUnit(r, p)
-	case FormatCobertura:
-		p := filepath.Join(outDir, FileName(format))
-		return one(p), writeCobertura(r, p)
-	case FormatMarkdown:
-		p := filepath.Join(outDir, FileName(format))
-		return one(p), writeMarkdown(r, p)
-	case FormatHTML:
+	if format == FormatHTML {
 		return writeHTML(r, outDir, root)
-	default:
+	}
+	writers := map[string]func(*model.Report, string) error{
+		FormatJSON:      writeJSON,
+		FormatJUnit:     writeJUnit,
+		FormatCobertura: writeCobertura,
+		FormatMarkdown:  writeMarkdown,
+	}
+	write, ok := writers[format]
+	if !ok {
 		return nil, fmt.Errorf("unknown format: %s", format)
 	}
+	p := filepath.Join(outDir, FileName(format))
+	return []string{p}, write(r, p)
 }
 
-func one(p string) []string { return []string{p} }
-
-func ensureDir(p string) error { return os.MkdirAll(p, 0o755) }
+func ensureDir(p string) error { return os.MkdirAll(p, dirPerm) }
 
 func writeFile(path, content string) error {
 	if err := ensureDir(filepath.Dir(path)); err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(content), 0o644)
+	return os.WriteFile(path, []byte(content), filePerm)
 }
 
 // --- small shared presentation helpers ---
@@ -87,11 +109,11 @@ func writeFile(path, content string) error {
 // gradeClass maps a coverage percentage to a CSS class / qualitative band.
 func gradeClass(pct float64) string {
 	switch {
-	case pct >= 90:
+	case pct >= gradeHighMinPct:
 		return "high"
-	case pct >= 75:
+	case pct >= gradeGoodMinPct:
 		return "good"
-	case pct >= 50:
+	case pct >= gradeMediumMinPct:
 		return "medium"
 	default:
 		return "low"
@@ -104,7 +126,7 @@ func relPath(root, path string) string {
 	if root == "" {
 		return path
 	}
-	if rel, err := filepath.Rel(root, path); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	if rel, ok := relWithinRoot(root, path); ok {
 		return filepath.ToSlash(rel)
 	}
 	return path
@@ -120,10 +142,7 @@ func worstFiles(files []model.FileCoverage, n int) []model.FileCoverage {
 		}
 	}
 	sort.SliceStable(cp, func(i, j int) bool { return cp[i].Lines.Pct < cp[j].Lines.Pct })
-	if len(cp) > n {
-		cp = cp[:n]
-	}
-	return cp
+	return cp[:min(n, len(cp))]
 }
 
 // failedCases returns every non-passing case across all suites, for surfacing

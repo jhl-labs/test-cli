@@ -3,6 +3,8 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -160,5 +162,61 @@ func TestRiskChurnDaysMerge(t *testing.T) {
 	merge(&base, Config{RiskChurnDays: 30})
 	if base.RiskChurnDays != 30 {
 		t.Errorf("RiskChurnDays = %d, want 30", base.RiskChurnDays)
+	}
+}
+
+func TestMergeAppliesOnlyProvidedSettings(t *testing.T) {
+	full := Config{
+		OutputDir: "out", Formats: []string{"json"}, Languages: []string{"go"},
+		FailUnder: 80, FailQuality: 70, Baseline: "base.json", FailOnRegression: true,
+		History: []string{"h.json"}, FailOnFlaky: true, DiffBase: "origin/main",
+		FailDiffCoverage: 60, RiskChurnDays: 30,
+		Commands:        map[string][][]string{"go": {{"go", "test"}}},
+		formatsExplicit: true,
+	}
+	base := Default()
+	merge(&base, full)
+	if !reflect.DeepEqual(base, full) {
+		t.Errorf("full override:\n got %+v\nwant %+v", base, full)
+	}
+
+	// Absent, zero and negative values never clear an inherited setting; only
+	// the explicit-formats marker always follows the loaded file.
+	merge(&base, Config{FailUnder: -1, FailQuality: -1, FailDiffCoverage: -1, RiskChurnDays: -1, Formats: []string{}, Commands: map[string][][]string{}})
+	want := full
+	want.formatsExplicit = false
+	if !reflect.DeepEqual(base, want) {
+		t.Errorf("empty override:\n got %+v\nwant %+v", base, want)
+	}
+}
+
+func TestLoadReportsUnreadableCandidateAndStopsAtNearestFile(t *testing.T) {
+	root := t.TempDir()
+	nested := filepath.Join(root, "a", "b")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".test-cli.json"), []byte(`{"outputDir":"outer"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "a", "test-cli.json"), []byte(`{"outputDir":"inner"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(nested)
+	if err != nil || cfg.OutputDir != "inner" || cfg.Path != filepath.Join(root, "a", "test-cli.json") {
+		t.Fatalf("nearest config not used: %+v, err %v", cfg, err)
+	}
+
+	// A candidate that exists but is not a readable file is an error, not a
+	// reason to fall through to a parent directory's config.
+	if err := os.Mkdir(filepath.Join(nested, ".test-cli.json"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = Load(nested)
+	if err == nil || !strings.HasPrefix(err.Error(), "read "+filepath.Join(nested, ".test-cli.json")+": ") {
+		t.Fatalf("err = %v, want read error", err)
+	}
+	if cfg.Path != "" || cfg.OutputDir != Default().OutputDir {
+		t.Errorf("failed load must return defaults, got %+v", cfg)
 	}
 }

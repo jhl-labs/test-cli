@@ -1,0 +1,820 @@
+{
+  "schema": "test-cli/report@2",
+  "toolVersion": "v9.9.9-golden",
+  "generatedAt": "2026-03-04T05:06:07Z",
+  "root": "/repo",
+  "source": {
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "dirty": true
+  },
+  "languages": [
+    "go",
+    "python"
+  ],
+  "test": {
+    "summary": {
+      "total": 33,
+      "passed": 4,
+      "failed": 27,
+      "skipped": 1,
+      "errors": 1,
+      "durationMs": 3703
+    },
+    "suites": [
+      {
+        "name": "anon",
+        "language": "",
+        "durationMs": 0,
+        "summary": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "errors": 0,
+          "durationMs": 0
+        },
+        "cases": [
+          {
+            "name": "t",
+            "status": "passed",
+            "durationMs": 0
+          }
+        ]
+      },
+      {
+        "name": "core",
+        "language": "go",
+        "file": "src/app/core/a_test.go",
+        "durationMs": 1500,
+        "summary": {
+          "total": 30,
+          "passed": 1,
+          "failed": 27,
+          "skipped": 1,
+          "errors": 1,
+          "durationMs": 337.5
+        },
+        "cases": [
+          {
+            "name": "TestOK",
+            "classname": "core",
+            "status": "passed",
+            "durationMs": 12.5
+          },
+          {
+            "name": "TestSkip",
+            "status": "skipped",
+            "durationMs": 0,
+            "message": "needs network"
+          },
+          {
+            "name": "TestErr",
+            "status": "error",
+            "durationMs": 0,
+            "detail": "panic: nil map"
+          },
+          {
+            "name": "Test|Pipe*",
+            "status": "failed",
+            "durationMs": 0,
+            "message": "want `a` got \u003cb\u003e\nsecond line éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+            "detail": "trace \u0026 more"
+          },
+          {
+            "name": "TestBulk00",
+            "status": "failed",
+            "durationMs": 0,
+            "message": "bulk failure 0"
+          },
+          {
+            "name": "TestBulk01",
+            "status": "failed",
+            "durationMs": 1,
+            "message": "bulk failure 1"
+          },
+          {
+            "name": "TestBulk02",
+            "status": "failed",
+            "durationMs": 2,
+            "message": "bulk failure 2"
+          },
+          {
+            "name": "TestBulk03",
+            "status": "failed",
+            "durationMs": 3,
+            "message": "bulk failure 3"
+          },
+          {
+            "name": "TestBulk04",
+            "status": "failed",
+            "durationMs": 4,
+            "message": "bulk failure 4"
+          },
+          {
+            "name": "TestBulk05",
+            "status": "failed",
+            "durationMs": 5,
+            "message": "bulk failure 5"
+          },
+          {
+            "name": "TestBulk06",
+            "status": "failed",
+            "durationMs": 6,
+            "message": "bulk failure 6"
+          },
+          {
+            "name": "TestBulk07",
+            "status": "failed",
+            "durationMs": 7,
+            "message": "bulk failure 7"
+          },
+          {
+            "name": "TestBulk08",
+            "status": "failed",
+            "durationMs": 8,
+            "message": "bulk failure 8"
+          },
+          {
+            "name": "TestBulk09",
+            "status": "failed",
+            "durationMs": 9,
+            "message": "bulk failure 9"
+          },
+          {
+            "name": "TestBulk10",
+            "status": "failed",
+            "durationMs": 10,
+            "message": "bulk failure 10"
+          },
+          {
+            "name": "TestBulk11",
+            "status": "failed",
+            "durationMs": 11,
+            "message": "bulk failure 11"
+          },
+          {
+            "name": "TestBulk12",
+            "status": "failed",
+            "durationMs": 12,
+            "message": "bulk failure 12"
+          },
+          {
+            "name": "TestBulk13",
+            "status": "failed",
+            "durationMs": 13,
+            "message": "bulk failure 13"
+          },
+          {
+            "name": "TestBulk14",
+            "status": "failed",
+            "durationMs": 14,
+            "message": "bulk failure 14"
+          },
+          {
+            "name": "TestBulk15",
+            "status": "failed",
+            "durationMs": 15,
+            "message": "bulk failure 15"
+          },
+          {
+            "name": "TestBulk16",
+            "status": "failed",
+            "durationMs": 16,
+            "message": "bulk failure 16"
+          },
+          {
+            "name": "TestBulk17",
+            "status": "failed",
+            "durationMs": 17,
+            "message": "bulk failure 17"
+          },
+          {
+            "name": "TestBulk18",
+            "status": "failed",
+            "durationMs": 18,
+            "message": "bulk failure 18"
+          },
+          {
+            "name": "TestBulk19",
+            "status": "failed",
+            "durationMs": 19,
+            "message": "bulk failure 19"
+          },
+          {
+            "name": "TestBulk20",
+            "status": "failed",
+            "durationMs": 20,
+            "message": "bulk failure 20"
+          },
+          {
+            "name": "TestBulk21",
+            "status": "failed",
+            "durationMs": 21,
+            "message": "bulk failure 21"
+          },
+          {
+            "name": "TestBulk22",
+            "status": "failed",
+            "durationMs": 22,
+            "message": "bulk failure 22"
+          },
+          {
+            "name": "TestBulk23",
+            "status": "failed",
+            "durationMs": 23,
+            "message": "bulk failure 23"
+          },
+          {
+            "name": "TestBulk24",
+            "status": "failed",
+            "durationMs": 24,
+            "message": "bulk failure 24"
+          },
+          {
+            "name": "TestBulk25",
+            "status": "failed",
+            "durationMs": 25,
+            "message": "bulk failure 25"
+          }
+        ]
+      },
+      {
+        "name": "tests.test_b",
+        "language": "python",
+        "durationMs": 2203,
+        "summary": {
+          "total": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "errors": 0,
+          "durationMs": 2203
+        },
+        "cases": [
+          {
+            "name": "test_one",
+            "status": "passed",
+            "durationMs": 2200
+          },
+          {
+            "name": "test_two",
+            "status": "passed",
+            "durationMs": 3
+          }
+        ]
+      }
+    ]
+  },
+  "coverage": {
+    "summary": {
+      "lines": {
+        "covered": 7,
+        "total": 12,
+        "pct": 58.333333333333336
+      },
+      "branches": {
+        "covered": 4,
+        "total": 7,
+        "pct": 57.14285714285714
+      }
+    },
+    "files": [
+      {
+        "path": "src/app/core/a.go",
+        "language": "go",
+        "lines": {
+          "covered": 2,
+          "total": 4,
+          "pct": 50
+        },
+        "branches": {
+          "covered": 1,
+          "total": 4,
+          "pct": 25
+        },
+        "lineHits": [
+          {
+            "line": 1,
+            "hits": -1
+          },
+          {
+            "line": 3,
+            "hits": 5
+          },
+          {
+            "line": 4,
+            "hits": 0
+          },
+          {
+            "line": 5,
+            "hits": 1
+          },
+          {
+            "line": 6,
+            "hits": 0
+          }
+        ]
+      },
+      {
+        "path": "src/app/core/util/b.py",
+        "language": "python",
+        "lines": {
+          "covered": 1,
+          "total": 2,
+          "pct": 50
+        },
+        "branches": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        },
+        "lineHits": [
+          {
+            "line": 1,
+            "hits": 1
+          },
+          {
+            "line": 2,
+            "hits": 0
+          }
+        ]
+      },
+      {
+        "path": "src/app/d.go",
+        "lines": {
+          "covered": 3,
+          "total": 5,
+          "pct": 60
+        },
+        "branches": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        }
+      },
+      {
+        "path": "src/app/web/c.ts",
+        "language": "typescript",
+        "lines": {
+          "covered": 1,
+          "total": 1,
+          "pct": 100
+        },
+        "branches": {
+          "covered": 3,
+          "total": 3,
+          "pct": 100
+        },
+        "lineHits": [
+          {
+            "line": 2,
+            "hits": 2
+          }
+        ]
+      },
+      {
+        "path": "src/app/web/empty.ts",
+        "language": "typescript",
+        "lines": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        },
+        "branches": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        }
+      }
+    ]
+  },
+  "quality": {
+    "score": 62,
+    "grade": "D",
+    "risk": "high",
+    "dimensions": [
+      {
+        "id": "reliability",
+        "name": "Reliability",
+        "score": 40,
+        "weight": 35,
+        "detail": "28 of 31 failed | piped"
+      },
+      {
+        "id": "coverage",
+        "name": "Coverage",
+        "score": 78,
+        "weight": 30,
+        "detail": "lines 82.1%"
+      }
+    ],
+    "summary": {
+      "critical": 1,
+      "high": 2,
+      "medium": 3,
+      "low": 1,
+      "info": 0
+    },
+    "findings": [
+      {
+        "id": "QA-000",
+        "severity": "critical",
+        "category": "reliability",
+        "title": "Finding 0 | title",
+        "detail": "detail",
+        "evidence": "evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence ",
+        "recommendation": "fix `it`"
+      },
+      {
+        "id": "QA-001",
+        "severity": "high",
+        "category": "reliability",
+        "title": "Finding 1 | title",
+        "detail": "detail",
+        "evidence": "evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence ",
+        "recommendation": "fix `it`"
+      },
+      {
+        "id": "QA-002",
+        "severity": "medium",
+        "category": "reliability",
+        "title": "Finding 2 | title",
+        "detail": "detail",
+        "evidence": "evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence ",
+        "recommendation": "fix `it`"
+      },
+      {
+        "id": "QA-003",
+        "severity": "critical",
+        "category": "reliability",
+        "title": "Finding 3 | title",
+        "detail": "detail",
+        "evidence": "evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence ",
+        "recommendation": "fix `it`"
+      },
+      {
+        "id": "QA-004",
+        "severity": "high",
+        "category": "reliability",
+        "title": "Finding 4 | title",
+        "detail": "detail",
+        "evidence": "evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence ",
+        "recommendation": "fix `it`"
+      },
+      {
+        "id": "QA-005",
+        "severity": "medium",
+        "category": "reliability",
+        "title": "Finding 5 | title",
+        "detail": "detail",
+        "evidence": "evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence ",
+        "recommendation": "fix `it`"
+      },
+      {
+        "id": "QA-006",
+        "severity": "critical",
+        "category": "reliability",
+        "title": "Finding 6 | title",
+        "detail": "detail",
+        "evidence": "evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence ",
+        "recommendation": "fix `it`"
+      }
+    ],
+    "static": {
+      "sourceFiles": 4,
+      "testFiles": 2,
+      "sourceLines": 400,
+      "testLines": 150,
+      "testToSourceRatio": 0.375,
+      "inventory": [
+        {
+          "language": "go",
+          "sourceFiles": 2,
+          "testFiles": 1,
+          "sourceLines": 200,
+          "testLines": 100
+        }
+      ],
+      "smells": [
+        {
+          "rule": "disabled-test",
+          "severity": "medium",
+          "path": "src/app/core/a_test.go",
+          "line": 12,
+          "message": "t.Skip() | unconditional"
+        },
+        {
+          "rule": "hard-wait",
+          "severity": "low",
+          "path": "tests/test_b.py",
+          "line": 7,
+          "message": "time.sleep(5)"
+        }
+      ],
+      "testMappings": [
+        {
+          "sourcePath": "src/app/core/a.go",
+          "language": "go",
+          "testPaths": [
+            "src/app/core/a_test.go"
+          ],
+          "assertionCount": 4,
+          "testFuncCount": 2,
+          "heuristic": false
+        }
+      ],
+      "unmappedSources": 0
+    },
+    "slowTests": [
+      {
+        "language": "python",
+        "suite": "tests.test_b",
+        "name": "test_one",
+        "status": "passed",
+        "durationMs": 2200
+      },
+      {
+        "language": "go",
+        "suite": "core",
+        "name": "TestOK",
+        "status": "passed",
+        "durationMs": 12.5
+      },
+      {
+        "language": "go",
+        "suite": "core",
+        "name": "TestZero",
+        "status": "passed",
+        "durationMs": 0
+      }
+    ],
+    "coverageHotspots": [
+      {
+        "path": "src/app/core/a.go",
+        "language": "go",
+        "coveragePct": 50,
+        "uncoveredLines": 2,
+        "risk": "high"
+      },
+      {
+        "path": "src/app/d.go",
+        "coveragePct": 60,
+        "uncoveredLines": 40,
+        "risk": "medium"
+      },
+      {
+        "path": "src/app/web/c.ts",
+        "language": "typescript",
+        "coveragePct": 80,
+        "uncoveredLines": 0,
+        "risk": "low"
+      }
+    ],
+    "comparison": {
+      "baselineGeneratedAt": "2026-03-02T05:06:07Z",
+      "regressed": true,
+      "score": {
+        "before": 80,
+        "after": 62,
+        "delta": -18
+      },
+      "tests": {
+        "before": 30,
+        "after": 33,
+        "delta": 3
+      },
+      "failures": {
+        "before": 0,
+        "after": 28,
+        "delta": 28
+      },
+      "durationMs": {
+        "before": 1000,
+        "after": 3700,
+        "delta": 2700
+      },
+      "lineCoveragePct": {
+        "before": 90,
+        "after": 82.1,
+        "delta": -7.9
+      },
+      "branchCoveragePct": {
+        "before": 60,
+        "after": 57.1,
+        "delta": -2.9
+      },
+      "newFailures": [
+        {
+          "language": "go",
+          "suite": "core",
+          "name": "TestErr",
+          "previousStatus": "passed",
+          "currentStatus": "error"
+        },
+        {
+          "language": "go",
+          "suite": "core",
+          "name": "Test_New",
+          "currentStatus": "failed"
+        }
+      ],
+      "resolvedFailures": [
+        {
+          "language": "python",
+          "suite": "tests.test_b",
+          "name": "test_two",
+          "previousStatus": "failed",
+          "currentStatus": "passed"
+        }
+      ],
+      "coverageRegressions": [
+        {
+          "path": "src/app/core/a.go",
+          "language": "go",
+          "beforePct": 100,
+          "afterPct": 50,
+          "deltaPct": -50
+        }
+      ],
+      "coverageImprovements": [
+        {
+          "path": "src/app/web/c.ts",
+          "beforePct": 70,
+          "afterPct": 80,
+          "deltaPct": 10
+        }
+      ]
+    },
+    "history": {
+      "runs": 3,
+      "windowStart": "2026-03-01T05:06:07Z",
+      "windowEnd": "2026-03-04T05:06:07Z",
+      "qualityScore": {
+        "first": 80,
+        "last": 62,
+        "delta": -18,
+        "slope": -9,
+        "direction": "declining"
+      },
+      "lineCoveragePct": {
+        "first": 90,
+        "last": 82.1,
+        "delta": -7.9,
+        "slope": -3.95,
+        "direction": "declining"
+      },
+      "testDurationMs": {
+        "first": 1000,
+        "last": 3700,
+        "delta": 2700,
+        "slope": 1350,
+        "direction": "slower"
+      },
+      "tests": {
+        "first": 30,
+        "last": 33,
+        "delta": 3,
+        "slope": 1.5,
+        "direction": "growing"
+      },
+      "failures": {
+        "first": 0,
+        "last": 28,
+        "delta": 28,
+        "slope": 14,
+        "direction": "rising"
+      },
+      "samples": [
+        {
+          "generatedAt": "2026-03-01T05:06:07Z",
+          "qualityScore": 80,
+          "lineCoveragePct": 90,
+          "tests": 30,
+          "failures": 0,
+          "durationMs": 1000
+        },
+        {
+          "generatedAt": "2026-03-04T05:06:07Z",
+          "qualityScore": 62,
+          "lineCoveragePct": 82.1,
+          "tests": 33,
+          "failures": 28,
+          "durationMs": 3700
+        }
+      ],
+      "flakyTests": [
+        {
+          "language": "go",
+          "suite": "core",
+          "name": "TestErr`x",
+          "observations": 3,
+          "passed": 2,
+          "failed": 1,
+          "skipped": 0,
+          "flakeRatePct": 33.3333,
+          "recentStatuses": [
+            "passed",
+            "error",
+            "passed"
+          ]
+        }
+      ]
+    },
+    "changes": {
+      "base": "origin/main",
+      "filesChanged": 4,
+      "sourceFilesChanged": 3,
+      "changedLines": 60,
+      "coverableLines": 40,
+      "coveredLines": 25,
+      "uncoveredLines": 15,
+      "unmappedLines": 2,
+      "filesWithoutCoverage": 1,
+      "coveragePct": 62.5,
+      "files": [
+        {
+          "path": "src/app/core/a.go",
+          "language": "go",
+          "coveragePath": "src/app/core/a.go",
+          "changedLines": 40,
+          "coverableLines": 30,
+          "coveredLines": 15,
+          "uncoveredLines": 15,
+          "unmappedLines": 0,
+          "coveragePct": 50,
+          "coverageReported": true,
+          "coverageRequired": true,
+          "uncoveredLineNumbers": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "path": "src/app/web/c.ts",
+          "language": "typescript",
+          "changedLines": 10,
+          "coverableLines": 10,
+          "coveredLines": 8,
+          "uncoveredLines": 4,
+          "unmappedLines": 2,
+          "coveragePct": 80,
+          "coverageReported": true,
+          "coverageRequired": false,
+          "uncoveredLineNumbers": [
+            4,
+            9
+          ]
+        },
+        {
+          "path": "src/app/new.go",
+          "language": "go",
+          "changedLines": 100,
+          "coverableLines": 0,
+          "coveredLines": 0,
+          "uncoveredLines": 0,
+          "unmappedLines": 0,
+          "coveragePct": 0,
+          "coverageReported": false,
+          "coverageRequired": true
+        }
+      ]
+    }
+  },
+  "risk": {
+    "base": "90d",
+    "files": [
+      {
+        "path": "src/app/core/a.go",
+        "language": "go",
+        "churn": 12,
+        "complexity": 30,
+        "coveragePct": 50,
+        "riskScore": 180.004
+      },
+      {
+        "path": "src/app/d.go",
+        "churn": 1,
+        "complexity": 2,
+        "coveragePct": 95,
+        "riskScore": 0.1
+      }
+    ]
+  },
+  "messages": [
+    "first note",
+    "second note"
+  ]
+}

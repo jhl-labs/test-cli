@@ -1,0 +1,125 @@
+{
+  "score": 90,
+  "grade": "",
+  "risk": "low",
+  "dimensions": null,
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 0,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "FLAKY-001",
+      "severity": "medium",
+      "category": "flakiness",
+      "title": "Repeated pass/fail transitions",
+      "detail": "Tests changed between passing and failing states across at least three observed runs.",
+      "evidence": "1 flaky candidate(s) across 4 runs",
+      "recommendation": "Remove shared-state, timing, order, and environment sensitivity; keep the test quarantined only with an owner and expiry."
+    }
+  ],
+  "static": {
+    "sourceFiles": 0,
+    "testFiles": 0,
+    "sourceLines": 0,
+    "testLines": 0,
+    "testToSourceRatio": 0,
+    "unmappedSources": 0
+  },
+  "history": {
+    "runs": 4,
+    "windowStart": "1970-01-01T00:01:40Z",
+    "windowEnd": "1970-01-01T00:06:40Z",
+    "qualityScore": {
+      "first": 90,
+      "last": 90,
+      "delta": 0,
+      "slope": 0,
+      "direction": "stable"
+    },
+    "lineCoveragePct": {
+      "first": 90,
+      "last": 90,
+      "delta": 0,
+      "slope": 0,
+      "direction": "stable"
+    },
+    "testDurationMs": {
+      "first": 100,
+      "last": 100,
+      "delta": 0,
+      "slope": 0,
+      "direction": "stable"
+    },
+    "tests": {
+      "first": 10,
+      "last": 10,
+      "delta": 0,
+      "slope": 0,
+      "direction": "stable"
+    },
+    "failures": {
+      "first": 0,
+      "last": 0,
+      "delta": 0,
+      "slope": 0.1,
+      "direction": "stable"
+    },
+    "samples": [
+      {
+        "generatedAt": "1970-01-01T00:01:40Z",
+        "qualityScore": 90,
+        "lineCoveragePct": 90,
+        "tests": 10,
+        "failures": 0,
+        "durationMs": 100
+      },
+      {
+        "generatedAt": "1970-01-01T00:03:20Z",
+        "qualityScore": 90,
+        "lineCoveragePct": 90,
+        "tests": 10,
+        "failures": 0,
+        "durationMs": 100
+      },
+      {
+        "generatedAt": "1970-01-01T00:05:00Z",
+        "qualityScore": 90,
+        "lineCoveragePct": 90,
+        "tests": 10,
+        "failures": 1,
+        "durationMs": 100
+      },
+      {
+        "generatedAt": "1970-01-01T00:06:40Z",
+        "qualityScore": 90,
+        "lineCoveragePct": 90,
+        "tests": 10,
+        "failures": 0,
+        "durationMs": 100
+      }
+    ],
+    "flakyTests": [
+      {
+        "language": "go",
+        "suite": "suite",
+        "classname": "C",
+        "name": "wobbly",
+        "observations": 4,
+        "passed": 3,
+        "failed": 1,
+        "skipped": 0,
+        "flakeRatePct": 25,
+        "recentStatuses": [
+          "passed",
+          "passed",
+          "failed",
+          "passed"
+        ]
+      }
+    ]
+  }
+}

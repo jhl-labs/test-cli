@@ -13,12 +13,21 @@ import (
 
 // Exit codes. These are a stable contract for CI and AI agents.
 const (
-	ExitOK          = 0 // success, tests green, coverage gate satisfied
-	ExitTestFailure = 1 // tests failed or coverage below --fail-under
-	ExitUsage       = 2 // bad arguments
-	ExitRunFailure  = 3 // could not run/parse (no artifacts, parse error)
-	ExitEnvironment = 4 // missing toolchain / environment problem
+	// ExitOK means success: tests green and every enabled gate satisfied.
+	ExitOK = 0
+	// ExitTestFailure means tests failed or a coverage/quality gate was missed.
+	ExitTestFailure = 1
+	// ExitUsage means the arguments or configuration values were invalid.
+	ExitUsage = 2
+	// ExitRunFailure means the run could not produce or parse its artifacts.
+	ExitRunFailure = 3
+	// ExitEnvironment means a required toolchain is missing from the environment.
+	ExitEnvironment = 4
 )
+
+// commandFunc runs one subcommand with its own arguments and returns the
+// process exit code.
+type commandFunc func(args []string, stdout, stderr io.Writer) int
 
 // Run is the entry point. It returns a process exit code.
 func Run(args []string, stdout, stderr io.Writer) int {
@@ -26,43 +35,53 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		printHelp(stdout)
 		return ExitOK
 	}
-
-	switch args[0] {
+	name, rest := args[0], args[1:]
+	switch name {
 	case "-h", "--help", "help":
-		if len(args) != 1 {
-			fmt.Fprintln(stderr, "test-cli: help does not accept positional arguments")
-			return ExitUsage
-		}
-		printHelp(stdout)
-		return ExitOK
+		return runWithoutArguments("help", rest, stderr, func() { printHelp(stdout) })
 	case "-v", "--version", "version":
-		if len(args) != 1 {
-			fmt.Fprintln(stderr, "test-cli: version does not accept positional arguments")
-			return ExitUsage
-		}
-		fmt.Fprintln(stdout, version.String())
-		return ExitOK
+		return runWithoutArguments("version", rest, stderr, func() { fmt.Fprintln(stdout, version.String()) })
+	}
+	if command := subcommand(name); command != nil {
+		return command(rest, stdout, stderr)
+	}
+	fmt.Fprintf(stderr, "test-cli: unknown command %q\n\n", name)
+	printHelp(stderr)
+	return ExitUsage
+}
+
+// runWithoutArguments runs an informational command that takes no arguments.
+func runWithoutArguments(name string, rest []string, stderr io.Writer, action func()) int {
+	if len(rest) != 0 {
+		fmt.Fprintf(stderr, "test-cli: %s does not accept positional arguments\n", name)
+		return ExitUsage
+	}
+	action()
+	return ExitOK
+}
+
+// subcommand maps a command name (or alias) to its implementation; it returns
+// nil for unknown names.
+func subcommand(name string) commandFunc {
+	switch name {
 	case "run", "scan", "diagnose":
 		// scan/diagnose are accepted aliases so the GitHub Action's default
 		// `diagnose` command works unchanged.
-		return runRun(args[1:], stdout, stderr)
+		return runRun
 	case "analyze", "inspect":
-		return runAnalyze(args[1:], stdout, stderr)
+		return runAnalyze
 	case "ingest":
-		return runIngest(args[1:], stdout, stderr)
+		return runIngest
 	case "report":
-		return runReport(args[1:], stdout, stderr)
+		return runReport
 	case "detect":
-		return runDetect(args[1:], stdout, stderr)
+		return runDetect
 	case "doctor":
-		return runDoctor(args[1:], stdout, stderr)
+		return runDoctor
 	case "generate-skill":
-		return runGenerateSkill(args[1:], stdout, stderr)
-	default:
-		fmt.Fprintf(stderr, "test-cli: unknown command %q\n\n", args[0])
-		printHelp(stderr)
-		return ExitUsage
+		return runGenerateSkill
 	}
+	return nil
 }
 
 func printHelp(w io.Writer) {

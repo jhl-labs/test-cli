@@ -1,0 +1,86 @@
+{
+  "score": 15,
+  "grade": "F",
+  "risk": "critical",
+  "dimensions": [
+    {
+      "id": "reliability",
+      "name": "Test reliability",
+      "score": 0,
+      "weight": 35,
+      "detail": "0 passed, 0 failed, 0 errors"
+    },
+    {
+      "id": "line-coverage",
+      "name": "Line coverage",
+      "score": 0,
+      "weight": 30,
+      "detail": "0/0 executable lines covered"
+    },
+    {
+      "id": "branch-coverage",
+      "name": "Branch coverage",
+      "score": 0,
+      "weight": 10,
+      "detail": "No branch coverage data was reported"
+    },
+    {
+      "id": "test-hygiene",
+      "name": "Test hygiene",
+      "score": 100,
+      "weight": 15,
+      "detail": "0 skipped tests, 0 static test smells"
+    },
+    {
+      "id": "coverage-distribution",
+      "name": "Coverage distribution",
+      "score": 0,
+      "weight": 10,
+      "detail": "Equal-weight average across 0 covered files"
+    }
+  ],
+  "summary": {
+    "critical": 1,
+    "high": 1,
+    "medium": 0,
+    "low": 0,
+    "info": 1
+  },
+  "findings": [
+    {
+      "id": "TEST-001",
+      "severity": "critical",
+      "category": "reliability",
+      "title": "No executable test results",
+      "detail": "The report contains no normalized test cases.",
+      "evidence": "test.summary.total = 0",
+      "recommendation": "Produce executable JUnit or go test -json results and make the full test command part of the required CI path."
+    },
+    {
+      "id": "COV-001",
+      "severity": "high",
+      "category": "coverage",
+      "title": "Line coverage is not measured",
+      "detail": "Passing tests alone do not show which production paths were exercised.",
+      "evidence": "coverage.summary.lines.total = 0",
+      "recommendation": "Enable the native coverage reporter and ingest Cobertura, LCOV, JaCoCo, or Go coverage output."
+    },
+    {
+      "id": "COV-003",
+      "severity": "info",
+      "category": "coverage",
+      "title": "Branch coverage is unavailable",
+      "detail": "Line coverage cannot show whether both outcomes of decisions were exercised.",
+      "evidence": "coverage.summary.branches.total = 0",
+      "recommendation": "Enable branch coverage where the ecosystem supports it and add decision-path tests for critical logic."
+    }
+  ],
+  "static": {
+    "sourceFiles": 0,
+    "testFiles": 0,
+    "sourceLines": 0,
+    "testLines": 0,
+    "testToSourceRatio": 0,
+    "unmappedSources": 0
+  }
+}

@@ -1,0 +1,225 @@
+{
+  "schema": "test-cli/report@2",
+  "toolVersion": "v9.9.9-golden",
+  "generatedAt": "2026-03-04T05:06:07Z",
+  "root": "/repo",
+  "source": {
+    "commit": "abc1234",
+    "dirty": false
+  },
+  "languages": [
+    "go"
+  ],
+  "test": {
+    "summary": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 5
+    },
+    "suites": [
+      {
+        "name": "pkg",
+        "language": "go",
+        "durationMs": 5,
+        "summary": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "errors": 0,
+          "durationMs": 5
+        },
+        "cases": [
+          {
+            "name": "TestA",
+            "status": "passed",
+            "durationMs": 5
+          }
+        ]
+      }
+    ]
+  },
+  "coverage": {
+    "summary": {
+      "lines": {
+        "covered": 3,
+        "total": 3,
+        "pct": 100
+      },
+      "branches": {
+        "covered": 0,
+        "total": 0,
+        "pct": 0
+      }
+    },
+    "files": [
+      {
+        "path": "a.go",
+        "language": "go",
+        "lines": {
+          "covered": 2,
+          "total": 2,
+          "pct": 100
+        },
+        "branches": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        },
+        "lineHits": [
+          {
+            "line": 1,
+            "hits": 1
+          },
+          {
+            "line": 2,
+            "hits": 1
+          }
+        ]
+      },
+      {
+        "path": "pkg/b.go",
+        "language": "go",
+        "lines": {
+          "covered": 1,
+          "total": 1,
+          "pct": 100
+        },
+        "branches": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        },
+        "lineHits": [
+          {
+            "line": 1,
+            "hits": 1
+          }
+        ]
+      }
+    ]
+  },
+  "quality": {
+    "score": 97,
+    "grade": "A",
+    "risk": "low",
+    "dimensions": [
+      {
+        "id": "reliability",
+        "name": "Reliability",
+        "score": 100,
+        "weight": 35,
+        "detail": "all passed"
+      }
+    ],
+    "summary": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "findings": null,
+    "static": {
+      "sourceFiles": 0,
+      "testFiles": 0,
+      "sourceLines": 0,
+      "testLines": 0,
+      "testToSourceRatio": 0,
+      "unmappedSources": 0
+    },
+    "comparison": {
+      "baselineGeneratedAt": "2026-03-04T04:06:07Z",
+      "regressed": false,
+      "score": {
+        "before": 0,
+        "after": 0,
+        "delta": 0
+      },
+      "tests": {
+        "before": 0,
+        "after": 0,
+        "delta": 0
+      },
+      "failures": {
+        "before": 0,
+        "after": 0,
+        "delta": 0
+      },
+      "durationMs": {
+        "before": 0,
+        "after": 0,
+        "delta": 0
+      },
+      "lineCoveragePct": {
+        "before": 0,
+        "after": 0,
+        "delta": 0
+      },
+      "branchCoveragePct": {
+        "before": 0,
+        "after": 0,
+        "delta": 0
+      }
+    },
+    "history": {
+      "runs": 1,
+      "windowStart": "0001-01-01T00:00:00Z",
+      "windowEnd": "0001-01-01T00:00:00Z",
+      "qualityScore": {
+        "first": 0,
+        "last": 0,
+        "delta": 0,
+        "slope": 0,
+        "direction": ""
+      },
+      "lineCoveragePct": {
+        "first": 0,
+        "last": 0,
+        "delta": 0,
+        "slope": 0,
+        "direction": ""
+      },
+      "testDurationMs": {
+        "first": 0,
+        "last": 0,
+        "delta": 0,
+        "slope": 0,
+        "direction": ""
+      },
+      "tests": {
+        "first": 0,
+        "last": 0,
+        "delta": 0,
+        "slope": 0,
+        "direction": ""
+      },
+      "failures": {
+        "first": 0,
+        "last": 0,
+        "delta": 0,
+        "slope": 0,
+        "direction": ""
+      },
+      "samples": null
+    },
+    "changes": {
+      "base": "HEAD~1",
+      "filesChanged": 1,
+      "sourceFilesChanged": 0,
+      "changedLines": 0,
+      "coverableLines": 0,
+      "coveredLines": 0,
+      "uncoveredLines": 0,
+      "unmappedLines": 0,
+      "filesWithoutCoverage": 0,
+      "coveragePct": 0
+    }
+  },
+  "risk": {
+    "base": "30d"
+  }
+}

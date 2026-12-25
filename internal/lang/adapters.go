@@ -134,7 +134,7 @@ func java() *Adapter {
 		Title:   "Java / Kotlin (JVM)",
 		Markers: []string{"pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"},
 		// CommandsFor selects Maven or Gradle from the project markers.
-		Commands: []Command{{Args: []string{"mvn", "-B", "-Dmaven.test.failure.ignore=true", "org.jacoco:jacoco-maven-plugin:prepare-agent", "test", "org.jacoco:jacoco-maven-plugin:report"}}},
+		Commands: mavenCommands(),
 		TestGlobs: []string{
 			"target/surefire-reports/TEST-*.xml",
 			"**/surefire-reports/TEST-*.xml",
@@ -147,5 +147,26 @@ func java() *Adapter {
 			"**/jacocoTestReport.xml",
 		},
 		DocsURL: "https://www.jacoco.org/jacoco/",
+	}
+}
+
+// mavenCommands is the Maven test+coverage invocation. prepare-agent is
+// required for a clean checkout; report alone only renders a pre-existing
+// jacoco.exec file and can silently produce no coverage on first run.
+func mavenCommands() []Command {
+	return []Command{{Args: []string{"mvn", "-B", "-Dmaven.test.failure.ignore=true", "org.jacoco:jacoco-maven-plugin:prepare-agent", "test", "org.jacoco:jacoco-maven-plugin:report"}}}
+}
+
+// gradleCommands is the Gradle test+coverage invocation for the given Gradle
+// executable (wrapper or system install).
+func gradleCommands(gradle string) []Command {
+	return []Command{{Args: []string{gradle, "--no-daemon", "--continue", "test", "jacocoTestReport"}}}
+}
+
+// gradleProbes are the prerequisites of gradleCommands.
+func gradleProbes(gradle string) []Probe {
+	return []Probe{
+		{Label: "Gradle", Args: []string{gradle, "--version"}},
+		{Label: "Gradle jacocoTestReport task", Args: []string{gradle, "--no-daemon", "tasks", "--all", "--console=plain"}, Contains: "jacocoTestReport"},
 	}
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
+<coverage line-rate="0" branch-rate="0" lines-covered="0" lines-valid="0" branches-covered="0" branches-valid="0" version="test-cli" timestamp="1772600767">
+  <sources>
+    <source>/repo</source>
+  </sources>
+  <packages>
+    <package name="all" line-rate="0" branch-rate="0">
+      <classes></classes>
+    </package>
+  </packages>
+</coverage>

@@ -5,12 +5,7 @@
 // source toolchain.
 package model
 
-import (
-	"math"
-	"sort"
-	"strings"
-	"time"
-)
+import "time"
 
 // SchemaID identifies the version of the normalized JSON schema. Consumers
 // (AI agents, dashboards) should branch on this when the shape changes.
@@ -141,6 +136,12 @@ func (m *Metric) Recompute() {
 	m.Pct = float64(m.Covered) / float64(m.Total) * 100
 }
 
+// add accumulates another metric's counts; call Recompute afterwards.
+func (m *Metric) add(other Metric) {
+	m.Covered += other.Covered
+	m.Total += other.Total
+}
+
 // FileCoverage holds per-file coverage including per-line hit counts used to
 // render the code-cov style heatmap.
 type FileCoverage struct {
@@ -161,187 +162,4 @@ type FileCoverage struct {
 type LineHit struct {
 	Line int `json:"line"`
 	Hits int `json:"hits"`
-}
-
-// Normalize recomputes every derived field (summaries, percentages) bottom-up
-// so callers can build a Report by appending raw suites/files and finalize in
-// one pass. It also sorts suites and files deterministically for stable output.
-func (r *Report) Normalize() {
-	if r.Schema == "" {
-		r.Schema = SchemaID
-	}
-
-	// Test rollups.
-	var ts TestSummary
-	for i := range r.Test.Suites {
-		s := &r.Test.Suites[i]
-		var ss TestSummary
-		for j := range s.Cases {
-			c := &s.Cases[j]
-			if c.DurationMs < 0 || math.IsNaN(c.DurationMs) || math.IsInf(c.DurationMs, 0) {
-				c.DurationMs = 0
-			}
-			ss.Total++
-			ss.DurationMs += c.DurationMs
-			switch c.Status {
-			case StatusPassed:
-				ss.Passed++
-			case StatusFailed:
-				ss.Failed++
-			case StatusSkipped:
-				ss.Skipped++
-			case StatusError:
-				ss.Errors++
-			default:
-				invalid := c.Status
-				c.Status = StatusError
-				ss.Errors++
-				if c.Message == "" {
-					if invalid == "" {
-						c.Message = "test status was not reported"
-					} else {
-						c.Message = "unknown test status: " + invalid
-					}
-				}
-			}
-		}
-		if s.DurationMs < 0 || math.IsNaN(s.DurationMs) || math.IsInf(s.DurationMs, 0) {
-			s.DurationMs = 0
-		}
-		if s.DurationMs == 0 {
-			s.DurationMs = ss.DurationMs
-		}
-		s.Summary = ss
-		ts.Total += ss.Total
-		ts.Passed += ss.Passed
-		ts.Failed += ss.Failed
-		ts.Skipped += ss.Skipped
-		ts.Errors += ss.Errors
-		ts.DurationMs += s.DurationMs
-	}
-	r.Test.Summary = ts
-
-	// Coverage rollups.
-	r.Coverage.Files = mergeCoverageFiles(r.Coverage.Files)
-	var cs CoverageSummary
-	for i := range r.Coverage.Files {
-		f := &r.Coverage.Files[i]
-		f.Lines.Recompute()
-		f.Branches.Recompute()
-		cs.Lines.Covered += f.Lines.Covered
-		cs.Lines.Total += f.Lines.Total
-		cs.Branches.Covered += f.Branches.Covered
-		cs.Branches.Total += f.Branches.Total
-	}
-	cs.Lines.Recompute()
-	cs.Branches.Recompute()
-	r.Coverage.Summary = cs
-
-	sort.SliceStable(r.Test.Suites, func(i, j int) bool {
-		a, b := r.Test.Suites[i], r.Test.Suites[j]
-		if a.Language != b.Language {
-			return a.Language < b.Language
-		}
-		return a.Name < b.Name
-	})
-	sort.SliceStable(r.Coverage.Files, func(i, j int) bool {
-		return r.Coverage.Files[i].Path < r.Coverage.Files[j].Path
-	})
-	languageSet := make(map[string]bool, len(r.Languages))
-	languages := r.Languages[:0]
-	for _, language := range r.Languages {
-		language = strings.TrimSpace(language)
-		if language == "" || languageSet[language] {
-			continue
-		}
-		languageSet[language] = true
-		languages = append(languages, language)
-	}
-	r.Languages = languages
-	sort.Strings(r.Languages)
-}
-
-// mergeCoverageFiles prevents overlapping artifacts (for example multiple
-// .NET test projects or both Cobertura and LCOV) from double-counting the same
-// executable lines. Per-line hits are unioned using the maximum observed hit
-// count. Branch formats do not expose stable branch identities, so the most
-// complete branch metric is retained conservatively instead of summed.
-func mergeCoverageFiles(files []FileCoverage) []FileCoverage {
-	type accumulator struct {
-		file FileCoverage
-		hits map[int]int
-	}
-	byPath := map[string]*accumulator{}
-	var order []string
-	for _, incoming := range files {
-		path := normalizeCoveragePath(incoming.Path)
-		a := byPath[path]
-		if a == nil {
-			a = &accumulator{file: FileCoverage{Path: path, Language: incoming.Language}, hits: map[int]int{}}
-			byPath[path] = a
-			order = append(order, path)
-		}
-		if a.file.Language == "" {
-			a.file.Language = incoming.Language
-		}
-		if a.file.RelPath == "" {
-			a.file.RelPath = incoming.RelPath
-		}
-		if betterMetric(incoming.Lines, a.file.Lines) {
-			a.file.Lines = incoming.Lines
-		}
-		if betterMetric(incoming.Branches, a.file.Branches) {
-			a.file.Branches = incoming.Branches
-		}
-		for _, hit := range incoming.LineHits {
-			if hit.Line <= 0 {
-				continue
-			}
-			if hit.Hits < -1 {
-				hit.Hits = -1
-			}
-			if previous, ok := a.hits[hit.Line]; !ok || hit.Hits > previous {
-				a.hits[hit.Line] = hit.Hits
-			}
-		}
-	}
-
-	out := make([]FileCoverage, 0, len(order))
-	for _, path := range order {
-		a := byPath[path]
-		if len(a.hits) > 0 {
-			lines := make([]int, 0, len(a.hits))
-			for line := range a.hits {
-				lines = append(lines, line)
-			}
-			sort.Ints(lines)
-			a.file.LineHits = make([]LineHit, 0, len(lines))
-			a.file.Lines = Metric{}
-			for _, line := range lines {
-				hits := a.hits[line]
-				a.file.LineHits = append(a.file.LineHits, LineHit{Line: line, Hits: hits})
-				if hits < 0 {
-					continue
-				}
-				a.file.Lines.Total++
-				if hits > 0 {
-					a.file.Lines.Covered++
-				}
-			}
-		}
-		out = append(out, a.file)
-	}
-	return out
-}
-
-func normalizeCoveragePath(value string) string {
-	value = strings.ReplaceAll(strings.TrimSpace(value), "\\", "/")
-	for strings.HasPrefix(value, "./") {
-		value = strings.TrimPrefix(value, "./")
-	}
-	return value
-}
-
-func betterMetric(candidate, current Metric) bool {
-	return candidate.Total > current.Total || (candidate.Total == current.Total && candidate.Covered > current.Covered)
 }

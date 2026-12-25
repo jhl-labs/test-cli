@@ -1,0 +1,74 @@
+{
+  "files": [
+    {
+      "path": "pkg/a.py",
+      "language": "python",
+      "lines": {
+        "covered": 3,
+        "total": 9,
+        "pct": 0
+      },
+      "branches": {
+        "covered": 5,
+        "total": 6,
+        "pct": 0
+      },
+      "lineHits": [
+        {
+          "line": 1,
+          "hits": 2
+        },
+        {
+          "line": 2,
+          "hits": 0
+        },
+        {
+          "line": 3,
+          "hits": 1
+        },
+        {
+          "line": 4,
+          "hits": 0
+        },
+        {
+          "line": 5,
+          "hits": 0
+        },
+        {
+          "line": 6,
+          "hits": 0
+        },
+        {
+          "line": 7,
+          "hits": 0
+        },
+        {
+          "line": 8,
+          "hits": 0
+        },
+        {
+          "line": 9,
+          "hits": 1
+        }
+      ]
+    },
+    {
+      "path": "pkg/b.py",
+      "language": "python",
+      "lines": {
+        "covered": 0,
+        "total": 0,
+        "pct": 0
+      },
+      "branches": {
+        "covered": 0,
+        "total": 0,
+        "pct": 0
+      }
+    }
+  ],
+  "sources": [
+    "/repo/src",
+    "/repo/lib"
+  ]
+}

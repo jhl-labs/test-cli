@@ -52,29 +52,33 @@ func ParseJaCoCo(data []byte, language string) ([]model.FileCoverage, error) {
 			if strings.TrimSpace(sf.Name) == "" {
 				continue
 			}
-			full := sf.Name
-			if p.Name != "" {
-				full = path.Join(p.Name, sf.Name)
-			}
-			fc := model.FileCoverage{Path: normalizePath(full), Language: language}
-			for _, ln := range sf.Lines {
-				if ln.Nr <= 0 {
-					continue
-				}
-				hits := 0
-				if ln.CI > 0 {
-					hits = 1
-				}
-				fc.LineHits = append(fc.LineHits, model.LineHit{Line: ln.Nr, Hits: hits})
-				fc.Lines.Total++
-				if hits > 0 {
-					fc.Lines.Covered++
-				}
-				fc.Branches.Total += max(0, ln.CB) + max(0, ln.MB)
-				fc.Branches.Covered += max(0, ln.CB)
-			}
+			fc := model.FileCoverage{Path: jacocoSourcePath(p.Name, sf.Name), Language: language}
+			addJaCoCoLines(&fc, sf.Lines)
 			out = append(out, fc)
 		}
 	}
 	return out, nil
+}
+
+// jacocoSourcePath joins the slash-separated package name and file name.
+func jacocoSourcePath(pkg, file string) string {
+	if pkg != "" {
+		file = path.Join(pkg, file)
+	}
+	return normalizePath(file)
+}
+
+func addJaCoCoLines(fc *model.FileCoverage, lines []jacocoLine) {
+	for _, ln := range lines {
+		if ln.Nr <= 0 {
+			continue
+		}
+		hits := 0
+		if ln.CI > 0 {
+			hits = 1
+		}
+		addLineHit(fc, ln.Nr, hits)
+		fc.Branches.Total += max(0, ln.CB) + max(0, ln.MB)
+		fc.Branches.Covered += max(0, ln.CB)
+	}
 }

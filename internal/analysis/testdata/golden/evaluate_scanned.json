@@ -1,0 +1,620 @@
+{
+  "score": 35,
+  "grade": "F",
+  "risk": "critical",
+  "dimensions": [
+    {
+      "id": "reliability",
+      "name": "Test reliability",
+      "score": 35,
+      "weight": 35,
+      "detail": "4 passed, 1 failed, 1 errors"
+    },
+    {
+      "id": "line-coverage",
+      "name": "Line coverage",
+      "score": 53,
+      "weight": 30,
+      "detail": "215/405 executable lines covered"
+    },
+    {
+      "id": "branch-coverage",
+      "name": "Branch coverage",
+      "score": 10,
+      "weight": 10,
+      "detail": "1/10 branches covered"
+    },
+    {
+      "id": "test-hygiene",
+      "name": "Test hygiene",
+      "score": 0,
+      "weight": 15,
+      "detail": "3 skipped tests, 25 static test smells"
+    },
+    {
+      "id": "coverage-distribution",
+      "name": "Coverage distribution",
+      "score": 62,
+      "weight": 10,
+      "detail": "Equal-weight average across 5 covered files"
+    }
+  ],
+  "summary": {
+    "critical": 2,
+    "high": 4,
+    "medium": 5,
+    "low": 2,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "TEST-002",
+      "severity": "critical",
+      "category": "reliability",
+      "title": "Test execution errors",
+      "detail": "Tests could not complete normally, so the run is not a reliable quality signal.",
+      "evidence": "1 error(s)",
+      "recommendation": "Fix setup, fixture, or environment errors before interpreting other quality metrics."
+    },
+    {
+      "id": "TEST-003",
+      "severity": "critical",
+      "category": "reliability",
+      "title": "Failing tests",
+      "detail": "Expected behavior is contradicted by the current test run.",
+      "evidence": "1 failed of 9 total",
+      "recommendation": "Start with the failure details and fix deterministic failures before expanding coverage."
+    },
+    {
+      "id": "COV-002",
+      "severity": "high",
+      "category": "coverage",
+      "title": "Line coverage below the recommended target",
+      "detail": "A material share of executable lines was not exercised.",
+      "evidence": "53.1% (215/405)",
+      "recommendation": "Prioritize tests for the coverage hotspots with the most uncovered lines, then enforce a non-decreasing CI gate."
+    },
+    {
+      "id": "COV-005",
+      "severity": "high",
+      "category": "risk",
+      "title": "Coverage risk is concentrated",
+      "detail": "Low-covered files with many uncovered lines create disproportionate regression risk.",
+      "evidence": "2 high-risk file(s)",
+      "recommendation": "Start with the first high-risk files in the coverage risk map; test public behavior and failure paths before small utilities."
+    },
+    {
+      "id": "STATIC-003",
+      "severity": "high",
+      "category": "static-analysis",
+      "title": "Focused tests are committed",
+      "detail": "Portable source heuristics found a test-maintainability risk.",
+      "evidence": "3 occurrence(s); see quality.static.smells",
+      "recommendation": "Remove .only/fdescribe/fit markers so the full suite cannot be accidentally narrowed."
+    },
+    {
+      "id": "TEST-004",
+      "severity": "high",
+      "category": "hygiene",
+      "title": "High skipped-test ratio",
+      "detail": "Skipped tests reduce the behavior actually checked by this run.",
+      "evidence": "3/9 skipped (33.3%)",
+      "recommendation": "Review every skip, record an owner/reason, and fail CI on expired temporary skips."
+    },
+    {
+      "id": "COV-004",
+      "severity": "medium",
+      "category": "coverage",
+      "title": "Low branch coverage",
+      "detail": "Conditional behavior has less exercise than the recommended diagnostic baseline.",
+      "evidence": "10.0% (1/10)",
+      "recommendation": "Add boundary, negative, and alternate-path tests around uncovered decisions."
+    },
+    {
+      "id": "PERF-001",
+      "severity": "medium",
+      "category": "performance",
+      "title": "Slow-test outliers",
+      "detail": "A small set of tests is materially slower than the run's typical test and can lengthen feedback loops.",
+      "evidence": "1 test(s) slower than 1000 ms",
+      "recommendation": "Inspect setup and I/O in the ranked slow tests; keep integration behavior explicit rather than silently slowing unit suites."
+    },
+    {
+      "id": "STATIC-004",
+      "severity": "medium",
+      "category": "static-analysis",
+      "title": "Disabled tests are present",
+      "detail": "Portable source heuristics found a test-maintainability risk.",
+      "evidence": "14 occurrence(s); see quality.static.smells",
+      "recommendation": "Give every disabled test a reason and expiry, or restore/remove it."
+    },
+    {
+      "id": "STATIC-005",
+      "severity": "medium",
+      "category": "static-analysis",
+      "title": "Hard waits in tests",
+      "detail": "Portable source heuristics found a test-maintainability risk.",
+      "evidence": "7 occurrence(s); see quality.static.smells",
+      "recommendation": "Replace fixed sleeps/delays with deterministic clocks, events, polling, or explicit synchronization."
+    },
+    {
+      "id": "STATIC-007",
+      "severity": "medium",
+      "category": "test-design",
+      "title": "Source files without mapped tests",
+      "detail": "Heuristic name/import mapping found production source files that no test file appears to exercise.",
+      "evidence": "2 unmapped source file(s); see quality.static.testMappings",
+      "recommendation": "Add conventionally named tests for the unmapped files, starting with any that also appear in report.risk."
+    },
+    {
+      "id": "STATIC-006",
+      "severity": "low",
+      "category": "static-analysis",
+      "title": "Very large test files",
+      "detail": "Portable source heuristics found a test-maintainability risk.",
+      "evidence": "1 occurrence(s); see quality.static.smells",
+      "recommendation": "Split large test files by behavior or fixture scope to improve ownership and diagnosis."
+    },
+    {
+      "id": "STATIC-009",
+      "severity": "low",
+      "category": "test-design",
+      "title": "Low assertion density",
+      "detail": "Tests average fewer than one detected assertion each; weak assertions limit mutation resistance.",
+      "evidence": "22 assertion(s) across 26 test function(s)",
+      "recommendation": "Strengthen tests around core behavior with explicit expected-value assertions."
+    }
+  ],
+  "static": {
+    "sourceFiles": 17,
+    "testFiles": 14,
+    "sourceLines": 83,
+    "testLines": 1090,
+    "testToSourceRatio": 13.13,
+    "inventory": [
+      {
+        "language": "csharp",
+        "sourceFiles": 2,
+        "testFiles": 2,
+        "sourceLines": 4,
+        "testLines": 13
+      },
+      {
+        "language": "go",
+        "sourceFiles": 2,
+        "testFiles": 2,
+        "sourceLines": 24,
+        "testLines": 1024
+      },
+      {
+        "language": "java",
+        "sourceFiles": 3,
+        "testFiles": 2,
+        "sourceLines": 8,
+        "testLines": 12
+      },
+      {
+        "language": "python",
+        "sourceFiles": 4,
+        "testFiles": 3,
+        "sourceLines": 20,
+        "testLines": 15
+      },
+      {
+        "language": "rust",
+        "sourceFiles": 3,
+        "testFiles": 2,
+        "sourceLines": 13,
+        "testLines": 11
+      },
+      {
+        "language": "typescript",
+        "sourceFiles": 3,
+        "testFiles": 3,
+        "sourceLines": 14,
+        "testLines": 15
+      }
+    ],
+    "smells": [
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "cs/SvcTests.cs",
+        "line": 4,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "hard-wait",
+        "severity": "medium",
+        "path": "cs/SvcTests.cs",
+        "line": 5,
+        "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "cs/SvcTests.cs",
+        "line": 7,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "hard-wait",
+        "severity": "medium",
+        "path": "cs/SvcTests.cs",
+        "line": 8,
+        "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "cs/SvcTests.cs",
+        "line": 9,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "jv/src/test/java/a/SvcTest.java",
+        "line": 5,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "hard-wait",
+        "severity": "medium",
+        "path": "jv/src/test/java/a/SvcTest.java",
+        "line": 6,
+        "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "jv/src/test/java/a/SvcTest.java",
+        "line": 8,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "pkg/util_test.py",
+        "line": 1,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "rs/tests/it.rs",
+        "line": 4,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "hard-wait",
+        "severity": "medium",
+        "path": "rs/tests/it.rs",
+        "line": 6,
+        "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+      },
+      {
+        "rule": "large-test-file",
+        "severity": "low",
+        "path": "svc/large_test.go",
+        "line": 1,
+        "message": "test file has 1004 non-empty lines"
+      },
+      {
+        "rule": "hard-wait",
+        "severity": "medium",
+        "path": "svc/svc_test.go",
+        "line": 13,
+        "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "svc/svc_test.go",
+        "line": 20,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "svc/svc_test.go",
+        "line": 21,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "tests/test_core.py",
+        "line": 4,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "hard-wait",
+        "severity": "medium",
+        "path": "tests/test_core.py",
+        "line": 9,
+        "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "tests/test_core.py",
+        "line": 11,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "web/__tests__/widget.js",
+        "line": 2,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "focused-test",
+        "severity": "high",
+        "path": "web/__tests__/widget.js",
+        "line": 2,
+        "message": "focused test marker can exclude the rest of the suite"
+      },
+      {
+        "rule": "focused-test",
+        "severity": "high",
+        "path": "web/src/app.test.ts",
+        "line": 4,
+        "message": "focused test marker can exclude the rest of the suite"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "web/src/app.test.ts",
+        "line": 5,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "web/src/app.test.ts",
+        "line": 6,
+        "message": "disabled or skipped test marker"
+      },
+      {
+        "rule": "focused-test",
+        "severity": "high",
+        "path": "web/src/app.test.ts",
+        "line": 7,
+        "message": "focused test marker can exclude the rest of the suite"
+      },
+      {
+        "rule": "hard-wait",
+        "severity": "medium",
+        "path": "web/src/app.test.ts",
+        "line": 8,
+        "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+      }
+    ],
+    "testMappings": [
+      {
+        "sourcePath": "cs/Lonely.cs",
+        "language": "csharp",
+        "assertionCount": 0,
+        "testFuncCount": 0,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "pkg/orphan.py",
+        "language": "python",
+        "assertionCount": 0,
+        "testFuncCount": 0,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "rs/src/decl.rs",
+        "language": "rust",
+        "assertionCount": 0,
+        "testFuncCount": 0,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "cs/Svc.cs",
+        "language": "csharp",
+        "testPaths": [
+          "cs/SvcTests.cs",
+          "cs/test/Helper.cs"
+        ],
+        "assertionCount": 2,
+        "testFuncCount": 3,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "jv/src/main/java/a/Peer.java",
+        "language": "java",
+        "testPaths": [
+          "jv/src/test/java/a/SvcTest.java"
+        ],
+        "assertionCount": 2,
+        "testFuncCount": 2,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "jv/src/main/java/a/Svc.java",
+        "language": "java",
+        "testPaths": [
+          "jv/src/test/java/a/SvcTest.java"
+        ],
+        "assertionCount": 2,
+        "testFuncCount": 2,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "jv/src/main/java/b/Far.kt",
+        "language": "java",
+        "testPaths": [
+          "jv/tests/FarTests.kt"
+        ],
+        "assertionCount": 1,
+        "testFuncCount": 1,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "pkg/__init__.py",
+        "language": "python",
+        "testPaths": [
+          "tests/test_core.py"
+        ],
+        "assertionCount": 2,
+        "testFuncCount": 2,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "pkg/core.py",
+        "language": "python",
+        "testPaths": [
+          "tests/test_core.py"
+        ],
+        "assertionCount": 2,
+        "testFuncCount": 2,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "rs/src/lib.rs",
+        "language": "rust",
+        "testPaths": [
+          "rs/src/lib.rs"
+        ],
+        "assertionCount": 1,
+        "testFuncCount": 1,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "rs/src/plain.rs",
+        "language": "rust",
+        "testPaths": [
+          "rs/tests/it.rs"
+        ],
+        "assertionCount": 3,
+        "testFuncCount": 2,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "svc/decl.go",
+        "language": "go",
+        "testPaths": [
+          "svc/large_test.go",
+          "svc/svc_test.go"
+        ],
+        "assertionCount": 2,
+        "testFuncCount": 3,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "svc/svc.go",
+        "language": "go",
+        "testPaths": [
+          "svc/large_test.go",
+          "svc/svc_test.go"
+        ],
+        "assertionCount": 2,
+        "testFuncCount": 3,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "web/src/app.ts",
+        "language": "typescript",
+        "testPaths": [
+          "web/src/app.test.ts"
+        ],
+        "assertionCount": 2,
+        "testFuncCount": 3,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "web/src/util.tsx",
+        "language": "typescript",
+        "testPaths": [
+          "web/src/util.spec.tsx"
+        ],
+        "assertionCount": 1,
+        "testFuncCount": 1,
+        "heuristic": true
+      },
+      {
+        "sourcePath": "web/src/widget/index.ts",
+        "language": "typescript",
+        "testPaths": [
+          "web/__tests__/widget.js"
+        ],
+        "assertionCount": 0,
+        "testFuncCount": 1,
+        "heuristic": true
+      }
+    ],
+    "unmappedSources": 2
+  },
+  "slowTests": [
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "slow",
+      "status": "passed",
+      "durationMs": 5000
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "bad",
+      "status": "failed",
+      "durationMs": 20
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "ok-2",
+      "status": "passed",
+      "durationMs": 12
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "ok-3",
+      "status": "passed",
+      "durationMs": 11
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "ok-1",
+      "status": "passed",
+      "durationMs": 10
+    }
+  ],
+  "coverageHotspots": [
+    {
+      "path": "svc/svc.go",
+      "language": "go",
+      "coveragePct": 10,
+      "uncoveredLines": 90,
+      "risk": "high"
+    },
+    {
+      "path": "cs/Svc.cs",
+      "language": "csharp",
+      "coveragePct": 40,
+      "uncoveredLines": 60,
+      "risk": "high"
+    },
+    {
+      "path": "pkg/core.py",
+      "language": "python",
+      "coveragePct": 70,
+      "uncoveredLines": 30,
+      "risk": "medium"
+    },
+    {
+      "path": "web/src/app.ts",
+      "language": "typescript",
+      "coveragePct": 90,
+      "uncoveredLines": 10,
+      "risk": "low"
+    }
+  ]
+}

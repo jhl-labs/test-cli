@@ -1,8 +1,6 @@
 package ingest
 
 import (
-	"bufio"
-	"bytes"
 	"strings"
 
 	"github.com/jhl-labs/test-cli/internal/model"
@@ -17,68 +15,93 @@ func looksLikeLCOV(data []byte) bool {
 		strings.Contains(head, "\nSF:")
 }
 
+// Record prefixes of the LCOV tracefile format.
+const (
+	lcovSourceFile  = "SF:"
+	lcovLineData    = "DA:"
+	lcovBranchData  = "BRDA:"
+	lcovEndOfRecord = "end_of_record"
+	// lcovBranchNotTaken marks a branch whose block was never executed.
+	lcovBranchNotTaken = "-"
+)
+
 // ParseLCOV parses an LCOV tracefile. Records are delimited by "end_of_record".
 // DA: lines carry per-line hit counts; BRDA: lines carry branch data.
 func ParseLCOV(data []byte, language string) ([]model.FileCoverage, error) {
-	var out []model.FileCoverage
-	var cur *model.FileCoverage
-
-	sc := bufio.NewScanner(bytes.NewReader(data))
-	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	parser := lcovParser{language: language}
+	sc := newLineScanner(data)
 	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		switch {
-		case strings.HasPrefix(line, "SF:"):
-			if cur != nil {
-				out = append(out, *cur)
-			}
-			filename := normalizePath(line[3:])
-			if filename == "" {
-				cur = nil
-				continue
-			}
-			cur = &model.FileCoverage{Path: filename, Language: language}
-		case cur == nil:
-			continue
-		case strings.HasPrefix(line, "DA:"):
-			parts := strings.Split(line[3:], ",")
-			if len(parts) >= 2 {
-				n, lineOK := parseNonNegativeInt(parts[0])
-				hits, hitsOK := parseNonNegativeInt(parts[1])
-				if !lineOK || n == 0 || !hitsOK {
-					continue
-				}
-				cur.LineHits = append(cur.LineHits, model.LineHit{Line: n, Hits: hits})
-				cur.Lines.Total++
-				if hits > 0 {
-					cur.Lines.Covered++
-				}
-			}
-		case strings.HasPrefix(line, "BRDA:"):
-			parts := strings.Split(line[5:], ",")
-			if len(parts) >= 4 {
-				taken := 0
-				valid := parts[3] == "-"
-				if !valid {
-					taken, valid = parseNonNegativeInt(parts[3])
-				}
-				if !valid {
-					continue
-				}
-				cur.Branches.Total++
-				if taken > 0 {
-					cur.Branches.Covered++
-				}
-			}
-		case line == "end_of_record":
-			if cur != nil {
-				out = append(out, *cur)
-				cur = nil
-			}
-		}
+		parser.consumeLine(strings.TrimSpace(sc.Text()))
 	}
-	if cur != nil {
-		out = append(out, *cur)
+	parser.endRecord()
+	return parser.files, sc.Err()
+}
+
+// lcovParser tracks the record being read; current is nil between records and
+// while skipping a record whose source file name is empty.
+type lcovParser struct {
+	language string
+	files    []model.FileCoverage
+	current  *model.FileCoverage
+}
+
+func (p *lcovParser) consumeLine(line string) {
+	switch {
+	case strings.HasPrefix(line, lcovSourceFile):
+		p.startRecord(line[len(lcovSourceFile):])
+	case p.current == nil:
+		// Data outside a (named) record has no file to attach to.
+	case strings.HasPrefix(line, lcovLineData):
+		p.recordLine(strings.Split(line[len(lcovLineData):], ","))
+	case strings.HasPrefix(line, lcovBranchData):
+		p.recordBranch(strings.Split(line[len(lcovBranchData):], ","))
+	case line == lcovEndOfRecord:
+		p.endRecord()
 	}
-	return out, sc.Err()
+}
+
+// startRecord closes any unterminated record and opens one for sourceFile.
+func (p *lcovParser) startRecord(sourceFile string) {
+	p.endRecord()
+	if filename := normalizePath(sourceFile); filename != "" {
+		p.current = &model.FileCoverage{Path: filename, Language: p.language}
+	}
+}
+
+func (p *lcovParser) endRecord() {
+	if p.current != nil {
+		p.files = append(p.files, *p.current)
+		p.current = nil
+	}
+}
+
+// recordLine handles "DA:<line>,<hits>[,<checksum>]".
+func (p *lcovParser) recordLine(fields []string) {
+	if len(fields) < 2 {
+		return
+	}
+	line, lineOK := parseNonNegativeInt(fields[0])
+	hits, hitsOK := parseNonNegativeInt(fields[1])
+	if !lineOK || line == 0 || !hitsOK {
+		return
+	}
+	addLineHit(p.current, line, hits)
+}
+
+// recordBranch handles "BRDA:<line>,<block>,<branch>,<taken>".
+func (p *lcovParser) recordBranch(fields []string) {
+	if len(fields) < 4 {
+		return
+	}
+	taken, valid := 0, fields[3] == lcovBranchNotTaken
+	if !valid {
+		taken, valid = parseNonNegativeInt(fields[3])
+	}
+	if !valid {
+		return
+	}
+	p.current.Branches.Total++
+	if taken > 0 {
+		p.current.Branches.Covered++
+	}
 }

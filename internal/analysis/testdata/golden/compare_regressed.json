@@ -1,0 +1,304 @@
+{
+  "score": 45,
+  "grade": "F",
+  "risk": "critical",
+  "dimensions": [
+    {
+      "id": "reliability",
+      "name": "Test reliability",
+      "score": 35,
+      "weight": 35,
+      "detail": "2 passed, 2 failed, 1 errors"
+    },
+    {
+      "id": "line-coverage",
+      "name": "Line coverage",
+      "score": 45,
+      "weight": 30,
+      "detail": "90/200 executable lines covered"
+    },
+    {
+      "id": "branch-coverage",
+      "name": "Branch coverage",
+      "score": 20,
+      "weight": 10,
+      "detail": "2/10 branches covered"
+    },
+    {
+      "id": "test-hygiene",
+      "name": "Test hygiene",
+      "score": 83,
+      "weight": 15,
+      "detail": "1 skipped tests, 0 static test smells"
+    },
+    {
+      "id": "coverage-distribution",
+      "name": "Coverage distribution",
+      "score": 45,
+      "weight": 10,
+      "detail": "Equal-weight average across 2 covered files"
+    }
+  ],
+  "summary": {
+    "critical": 3,
+    "high": 5,
+    "medium": 3,
+    "low": 0,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "REG-001",
+      "severity": "critical",
+      "category": "regression",
+      "title": "New test failures versus baseline",
+      "detail": "Tests that were not failing in the baseline now fail or error.",
+      "evidence": "3 new failure(s)",
+      "recommendation": "Treat new failures as the first regression gate; inspect the listed status transitions and failure details."
+    },
+    {
+      "id": "TEST-002",
+      "severity": "critical",
+      "category": "reliability",
+      "title": "Test execution errors",
+      "detail": "Tests could not complete normally, so the run is not a reliable quality signal.",
+      "evidence": "1 error(s)",
+      "recommendation": "Fix setup, fixture, or environment errors before interpreting other quality metrics."
+    },
+    {
+      "id": "TEST-003",
+      "severity": "critical",
+      "category": "reliability",
+      "title": "Failing tests",
+      "detail": "Expected behavior is contradicted by the current test run.",
+      "evidence": "2 failed of 6 total",
+      "recommendation": "Start with the failure details and fix deterministic failures before expanding coverage."
+    },
+    {
+      "id": "COV-002",
+      "severity": "high",
+      "category": "coverage",
+      "title": "Line coverage below the recommended target",
+      "detail": "A material share of executable lines was not exercised.",
+      "evidence": "45.0% (90/200)",
+      "recommendation": "Prioritize tests for the coverage hotspots with the most uncovered lines, then enforce a non-decreasing CI gate."
+    },
+    {
+      "id": "COV-005",
+      "severity": "high",
+      "category": "risk",
+      "title": "Coverage risk is concentrated",
+      "detail": "Low-covered files with many uncovered lines create disproportionate regression risk.",
+      "evidence": "1 high-risk file(s)",
+      "recommendation": "Start with the first high-risk files in the coverage risk map; test public behavior and failure paths before small utilities."
+    },
+    {
+      "id": "REG-002",
+      "severity": "high",
+      "category": "regression",
+      "title": "Line coverage regressed",
+      "detail": "Overall executable-line coverage is lower than the explicit baseline.",
+      "evidence": "72.5% → 45.0% (-27.5 points)",
+      "recommendation": "Review per-file regressions and add tests for changed behavior before accepting a lower baseline."
+    },
+    {
+      "id": "REG-003",
+      "severity": "high",
+      "category": "regression",
+      "title": "Quality score regressed",
+      "detail": "The weighted QA evidence is materially weaker than the baseline.",
+      "evidence": "65 → 45 (-20)",
+      "recommendation": "Use the dimension deltas and new findings to restore the previous quality level."
+    },
+    {
+      "id": "REG-006",
+      "severity": "high",
+      "category": "regression",
+      "title": "Branch coverage regressed",
+      "detail": "Decision-path coverage is lower than the explicit baseline.",
+      "evidence": "90.0% → 20.0% (-70.0 points)",
+      "recommendation": "Restore alternate, boundary, and error-path tests around the regressed decisions."
+    },
+    {
+      "id": "COV-004",
+      "severity": "medium",
+      "category": "coverage",
+      "title": "Low branch coverage",
+      "detail": "Conditional behavior has less exercise than the recommended diagnostic baseline.",
+      "evidence": "20.0% (2/10)",
+      "recommendation": "Add boundary, negative, and alternate-path tests around uncovered decisions."
+    },
+    {
+      "id": "REG-004",
+      "severity": "medium",
+      "category": "regression",
+      "title": "Test duration regressed",
+      "detail": "The total reported test duration increased materially.",
+      "evidence": "1000 ms → 9000 ms (+800.0%)",
+      "recommendation": "Inspect slow-test rankings and shared setup before normalizing the slower feedback loop."
+    },
+    {
+      "id": "TEST-004",
+      "severity": "medium",
+      "category": "hygiene",
+      "title": "High skipped-test ratio",
+      "detail": "Skipped tests reduce the behavior actually checked by this run.",
+      "evidence": "1/6 skipped (16.7%)",
+      "recommendation": "Review every skip, record an owner/reason, and fail CI on expired temporary skips."
+    }
+  ],
+  "static": {
+    "sourceFiles": 0,
+    "testFiles": 0,
+    "sourceLines": 0,
+    "testLines": 0,
+    "testToSourceRatio": 0,
+    "unmappedSources": 0
+  },
+  "slowTests": [
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "a",
+      "status": "failed",
+      "durationMs": 1500
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "b",
+      "status": "error",
+      "durationMs": 1500
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "c",
+      "status": "passed",
+      "durationMs": 1500
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "d",
+      "status": "skipped",
+      "durationMs": 1500
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "fresh",
+      "status": "failed",
+      "durationMs": 1500
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "z",
+      "status": "passed",
+      "durationMs": 1500
+    }
+  ],
+  "coverageHotspots": [
+    {
+      "path": "a.go",
+      "language": "go",
+      "coveragePct": 40,
+      "uncoveredLines": 60,
+      "risk": "high"
+    },
+    {
+      "path": "stable.go",
+      "language": "go",
+      "coveragePct": 50,
+      "uncoveredLines": 50,
+      "risk": "medium"
+    }
+  ],
+  "comparison": {
+    "baselineGeneratedAt": "1970-01-01T00:01:40Z",
+    "regressed": true,
+    "score": {
+      "before": 65,
+      "after": 45,
+      "delta": -20
+    },
+    "tests": {
+      "before": 6,
+      "after": 6,
+      "delta": 0
+    },
+    "failures": {
+      "before": 3,
+      "after": 3,
+      "delta": 0
+    },
+    "durationMs": {
+      "before": 999.9999999999999,
+      "after": 9000,
+      "delta": 8000
+    },
+    "lineCoveragePct": {
+      "before": 72.5,
+      "after": 45,
+      "delta": -27.5
+    },
+    "branchCoveragePct": {
+      "before": 90,
+      "after": 20,
+      "delta": -70
+    },
+    "newFailures": [
+      {
+        "language": "go",
+        "suite": "suite",
+        "classname": "C",
+        "name": "a",
+        "previousStatus": "passed",
+        "currentStatus": "failed"
+      },
+      {
+        "language": "go",
+        "suite": "suite",
+        "classname": "C",
+        "name": "b",
+        "previousStatus": "passed",
+        "currentStatus": "error"
+      },
+      {
+        "language": "go",
+        "suite": "suite",
+        "classname": "C",
+        "name": "fresh",
+        "currentStatus": "failed"
+      }
+    ],
+    "resolvedFailures": [
+      {
+        "language": "go",
+        "suite": "suite",
+        "classname": "C",
+        "name": "c",
+        "previousStatus": "failed",
+        "currentStatus": "passed"
+      },
+      {
+        "language": "go",
+        "suite": "suite",
+        "classname": "C",
+        "name": "d",
+        "previousStatus": "error",
+        "currentStatus": "skipped"
+      }
+    ],
+    "coverageRegressions": [
+      {
+        "path": "a.go",
+        "language": "go",
+        "beforePct": 95,
+        "afterPct": 40,
+        "deltaPct": -55
+      }
+    ]
+  }
+}

@@ -5,6 +5,8 @@
 package ingest
 
 import (
+	"bufio"
+	"bytes"
 	"fmt"
 	"os"
 	"strconv"
@@ -13,15 +15,22 @@ import (
 	"github.com/jhl-labs/test-cli/internal/model"
 )
 
-// TestFormat and CoverageFormat enumerate the artifact kinds we recognize.
+// Artifact formats recognized by DetectTestFormat and DetectCoverageFormat.
 const (
-	FormatUnknown   = "unknown"
-	FormatJUnit     = "junit"
-	FormatGoJSON    = "go-json"
+	// FormatUnknown is reported when the content matches no known format.
+	FormatUnknown = "unknown"
+	// FormatJUnit is JUnit-style XML test results.
+	FormatJUnit = "junit"
+	// FormatGoJSON is the event stream of `go test -json`.
+	FormatGoJSON = "go-json"
+	// FormatCobertura is Cobertura XML coverage.
 	FormatCobertura = "cobertura"
-	FormatLCOV      = "lcov"
-	FormatJaCoCo    = "jacoco"
-	FormatGoCover   = "go-cover"
+	// FormatLCOV is an LCOV .info coverage tracefile.
+	FormatLCOV = "lcov"
+	// FormatJaCoCo is JaCoCo XML coverage.
+	FormatJaCoCo = "jacoco"
+	// FormatGoCover is a Go coverage profile (`go test -coverprofile`).
+	FormatGoCover = "go-cover"
 )
 
 // DetectTestFormat sniffs a test-result artifact's format from its content.
@@ -115,10 +124,35 @@ func LoadCoverageArtifact(path, language string) (CoverageArtifact, error) {
 
 // --- shared helpers ---
 
+// Line-oriented artifacts are scanned with a buffer large enough for long
+// captured-output lines; anything longer is reported as a scanner error.
+const (
+	scanInitialBuffer = 64 * 1024
+	scanMaxLineBytes  = 4 * 1024 * 1024
+	sniffBytes        = 4096
+)
+
+// newLineScanner returns a line scanner over data with the shared line limit.
+func newLineScanner(data []byte) *bufio.Scanner {
+	sc := bufio.NewScanner(bytes.NewReader(data))
+	sc.Buffer(make([]byte, 0, scanInitialBuffer), scanMaxLineBytes)
+	return sc
+}
+
+// addLineHit records one executable line and keeps the file's line metric in
+// step with its per-line evidence.
+func addLineHit(fc *model.FileCoverage, line, hits int) {
+	fc.LineHits = append(fc.LineHits, model.LineHit{Line: line, Hits: hits})
+	fc.Lines.Total++
+	if hits > 0 {
+		fc.Lines.Covered++
+	}
+}
+
+// sniffHead returns the leading bytes used for content-based format detection.
 func sniffHead(data []byte) string {
-	const n = 4096
-	if len(data) > n {
-		data = data[:n]
+	if len(data) > sniffBytes {
+		data = data[:sniffBytes]
 	}
 	return string(data)
 }
@@ -140,9 +174,5 @@ func firstNonEmpty(vals ...string) string {
 // normalizePath canonicalizes a file path to forward slashes and trims common
 // prefixes so coverage paths line up with repository-relative source paths.
 func normalizePath(p string) string {
-	p = strings.ReplaceAll(strings.TrimSpace(p), "\\", "/")
-	for strings.HasPrefix(p, "./") {
-		p = strings.TrimPrefix(p, "./")
-	}
-	return p
+	return model.NormalizeCoveragePath(p)
 }

@@ -1,0 +1,86 @@
+test-cli v9.9.9-golden
+root: /repo
+source: 0123456789ab (dirty)
+languages: go, python
+result: FAIL
+quality: 62/100 (grade D, high risk; findings 1 critical, 2 high, 3 medium)
+baseline: REGRESSED (score -18, line coverage -7.9pt, failures +28; new 2, resolved 1)
+changes: 62.5% vs origin/main (3 source files, 60 changed lines, 25/40 executable lines covered; 1 file(s) without evidence)
+history: 3 runs (1 flaky; score slope -9.00/run, line coverage -3.95pt/run, duration +1350ms/run)
+tests: 33 (passed 4, failed 27, errors 1, skipped 1) in 3.70s
+coverage: lines 58.3% (7/12), branches 57.1% (4/7)
+
+by language:
+- go           tests 30 (failed 28) cov 50.0%
+- python       tests 2 (failed 0) cov 50.0%
+- typescript   tests 0 (failed 0) cov 100.0%
+- unknown      tests 1 (failed 0) cov 60.0%
+
+failures (28):
+  ✗ [go] core :: TestErr
+      ERROR
+  ✗ [go] core :: Test|Pipe*
+      want `a` got <b> second line ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…
+  ✗ [go] core :: TestBulk00
+      bulk failure 0
+  ✗ [go] core :: TestBulk01
+      bulk failure 1
+  ✗ [go] core :: TestBulk02
+      bulk failure 2
+  ✗ [go] core :: TestBulk03
+      bulk failure 3
+  ✗ [go] core :: TestBulk04
+      bulk failure 4
+  ✗ [go] core :: TestBulk05
+      bulk failure 5
+  ✗ [go] core :: TestBulk06
+      bulk failure 6
+  ✗ [go] core :: TestBulk07
+      bulk failure 7
+  ✗ [go] core :: TestBulk08
+      bulk failure 8
+  ✗ [go] core :: TestBulk09
+      bulk failure 9
+  ✗ [go] core :: TestBulk10
+      bulk failure 10
+  ✗ [go] core :: TestBulk11
+      bulk failure 11
+  ✗ [go] core :: TestBulk12
+      bulk failure 12
+  ✗ [go] core :: TestBulk13
+      bulk failure 13
+  ✗ [go] core :: TestBulk14
+      bulk failure 14
+  ✗ [go] core :: TestBulk15
+      bulk failure 15
+  ✗ [go] core :: TestBulk16
+      bulk failure 16
+  ✗ [go] core :: TestBulk17
+      bulk failure 17
+  ✗ [go] core :: TestBulk18
+      bulk failure 18
+  ✗ [go] core :: TestBulk19
+      bulk failure 19
+  ✗ [go] core :: TestBulk20
+      bulk failure 20
+  ✗ [go] core :: TestBulk21
+      bulk failure 21
+  ✗ [go] core :: TestBulk22
+      bulk failure 22
+  ... and 3 more
+
+lowest coverage:
+  50.0%  src/app/core/a.go
+  50.0%  src/app/core/util/b.py
+  60.0%  src/app/d.go
+  100.0% src/app/web/c.ts
+
+quality findings:
+  CRITICAL QA-000     Finding 0 | title — evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence e…
+  HIGH     QA-001     Finding 1 | title — evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence e…
+  MEDIUM   QA-002     Finding 2 | title — evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence e…
+  CRITICAL QA-003     Finding 3 | title — evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence e…
+  HIGH     QA-004     Finding 4 | title — evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence evidence e…
+  ... and 2 more (see report.json or insights.html)
+note: first note
+note: second note

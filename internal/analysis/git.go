@@ -189,7 +189,7 @@ func pathBelow(dir, target string) (string, bool) {
 		return "", false
 	}
 	rel, err := filepath.Rel(resolveExisting(dirAbs), resolveExisting(targetAbs))
-	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+	if err != nil || !strictlyBelow(rel) {
 		return "", false
 	}
 	return filepath.ToSlash(rel), true

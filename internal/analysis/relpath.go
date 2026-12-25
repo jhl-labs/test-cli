@@ -31,41 +31,33 @@ func assignRelPaths(files []model.FileCoverage, index projectIndex) {
 	modules := goModules(index)
 	for i := range files {
 		files[i].RelPath = ""
-		cp := filepath.ToSlash(strings.TrimSpace(files[i].Path))
-		if cp == "" {
-			continue
-		}
-		if filepath.IsAbs(filepath.FromSlash(cp)) {
-			if rel, ok := fileUnderRoot(index.rootAbs, filepath.FromSlash(cp)); ok {
-				files[i].RelPath = rel
-			}
-			continue
-		}
-		if rel, ok := fileUnderRoot(index.rootAbs, filepath.Join(index.rootAbs, filepath.FromSlash(cp))); ok {
-			files[i].RelPath = rel
-			continue
-		}
-		if strings.HasSuffix(cp, ".go") && len(modules) > 0 {
-			// Go coverage names files by import path. With the modules known,
-			// that is decisive: a path no module here owns belongs to another
-			// module, and must not be matched to a same-named local file.
-			if rel, ok := goModuleRelPath(index.rootAbs, modules, cp); ok {
-				files[i].RelPath = rel
-			}
-			continue
-		}
-		clean := path.Clean(cp)
-		match, matches := "", 0
-		for _, candidate := range index.files {
-			if strings.HasSuffix(clean, "/"+candidate) || strings.HasSuffix(candidate, "/"+clean) {
-				match = candidate
-				matches++
-			}
-		}
-		if matches == 1 {
-			files[i].RelPath = match
+		if cp := filepath.ToSlash(strings.TrimSpace(files[i].Path)); cp != "" {
+			files[i].RelPath = relPathFor(cp, index, modules)
 		}
 	}
+}
+
+// relPathFor applies the mapping order documented on assignRelPaths to one
+// slash-separated coverage path; "" means no unambiguous file.
+func relPathFor(cp string, index projectIndex, modules []goModule) string {
+	if filepath.IsAbs(filepath.FromSlash(cp)) {
+		rel, _ := fileUnderRoot(index.rootAbs, filepath.FromSlash(cp))
+		return rel
+	}
+	if rel, ok := fileUnderRoot(index.rootAbs, filepath.Join(index.rootAbs, filepath.FromSlash(cp))); ok {
+		return rel
+	}
+	if strings.HasSuffix(cp, ".go") && len(modules) > 0 {
+		// Go coverage names files by import path. With the modules known,
+		// that is decisive: a path no module here owns belongs to another
+		// module, and must not be matched to a same-named local file.
+		rel, _ := goModuleRelPath(index.rootAbs, modules, cp)
+		return rel
+	}
+	if i, ok := uniqueSuffixMatch(index.files, path.Clean(cp)); ok {
+		return index.files[i]
+	}
+	return ""
 }
 
 // fileUnderRoot reports candidate as a slash-separated path relative to
@@ -80,11 +72,19 @@ func fileUnderRoot(rootAbs, candidate string) (string, bool) {
 		return "", false
 	}
 	rel, err := filepath.Rel(rootAbs, resolved)
-	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+	if err != nil || !strictlyBelow(rel) {
 		return "", false
 	}
 	return filepath.ToSlash(rel), true
 }
+
+// strictlyBelow reports whether a filepath.Rel result names something inside
+// its base directory, excluding the base itself.
+func strictlyBelow(rel string) bool {
+	return rel != "." && !escapesParent(rel) && !filepath.IsAbs(rel)
+}
+
+const maxGoModBytes = 1024 * 1024
 
 type goModule struct {
 	path string // module path, e.g. github.com/o/r
@@ -96,45 +96,55 @@ type goModule struct {
 // it. Longer module paths come first so a nested module wins over its parent.
 func goModules(index projectIndex) []goModule {
 	var modules []goModule
-	add := func(dir string) bool {
-		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-		if err != nil || len(data) > 1024*1024 {
-			return false
-		}
-		if modulePath := goModulePath(data); modulePath != "" {
-			modules = append(modules, goModule{path: modulePath, dir: dir})
-			return true
-		}
-		return false
-	}
 	seen := map[string]bool{}
 	for _, rel := range index.goMods {
 		dir := filepath.Join(index.rootAbs, filepath.FromSlash(rel))
-		if !seen[dir] {
-			seen[dir] = true
-			add(dir)
+		if seen[dir] {
+			continue
+		}
+		seen[dir] = true
+		if module, ok := readGoModule(dir); ok {
+			modules = append(modules, module)
 		}
 	}
 	if !seen[index.rootAbs] {
-		for dir := filepath.Dir(index.rootAbs); ; dir = filepath.Dir(dir) {
-			if add(dir) || dir == filepath.Dir(dir) {
-				break
-			}
+		if module, ok := nearestGoModuleAbove(index.rootAbs); ok {
+			modules = append(modules, module)
 		}
 	}
 	sort.SliceStable(modules, func(i, j int) bool { return len(modules[i].path) > len(modules[j].path) })
 	return modules
 }
 
+// readGoModule loads the module declared by dir/go.mod, if any.
+func readGoModule(dir string) (goModule, bool) {
+	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	if err != nil || len(data) > maxGoModBytes {
+		return goModule{}, false
+	}
+	modulePath := goModulePath(data)
+	return goModule{path: modulePath, dir: dir}, modulePath != ""
+}
+
+// nearestGoModuleAbove walks up from dir's parent to the filesystem root and
+// returns the first module found.
+func nearestGoModuleAbove(dir string) (goModule, bool) {
+	for parent := filepath.Dir(dir); ; parent = filepath.Dir(parent) {
+		if module, ok := readGoModule(parent); ok {
+			return module, true
+		}
+		if parent == filepath.Dir(parent) {
+			return goModule{}, false
+		}
+	}
+}
+
 // goModulePath extracts the module path from go.mod content.
 func goModulePath(data []byte) string {
 	for _, raw := range strings.Split(string(data), "\n") {
-		line := raw
-		if i := strings.Index(line, "//"); i >= 0 {
-			line = line[:i]
-		}
+		line, _, _ := strings.Cut(raw, "//")
 		line = strings.TrimSpace(line)
-		if line != "module" && !strings.HasPrefix(line, "module ") && !strings.HasPrefix(line, "module\t") && !strings.HasPrefix(line, "module\"") {
+		if line != "module" && !hasAnyPrefix(line, "module ", "module\t", "module\"") {
 			continue
 		}
 		value := strings.TrimSpace(strings.TrimPrefix(line, "module"))

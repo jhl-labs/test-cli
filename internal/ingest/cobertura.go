@@ -34,6 +34,10 @@ type coberturaLine struct {
 	ConditionCoverage string `xml:"condition-coverage,attr"`
 }
 
+// smokeCoberturaVersion marks the placeholder document written by the GitOps
+// quality smoke test; it carries no real coverage and is ignored.
+const smokeCoberturaVersion = "gitops-quality-smoke"
+
 func looksLikeCobertura(data []byte) bool {
 	head := sniffHead(data)
 	return strings.Contains(head, "<coverage") && strings.Contains(head, "<packages")
@@ -54,51 +58,68 @@ func parseCobertura(data []byte, language string) ([]model.FileCoverage, []strin
 	if err := xml.Unmarshal(data, &root); err != nil {
 		return nil, nil, err
 	}
-	if strings.EqualFold(root.Version, "gitops-quality-smoke") {
+	if strings.EqualFold(root.Version, smokeCoberturaVersion) {
 		return nil, nil, nil
 	}
+	files := coverageFileSet{language: language, byPath: map[string]*model.FileCoverage{}}
+	for _, p := range root.Packages {
+		for _, c := range p.Classes {
+			if name := normalizePath(c.Filename); name != "" {
+				addCoberturaLines(files.file(name), c.Lines)
+			}
+		}
+	}
+	return files.list(), nonBlankSources(root.Sources), nil
+}
+
+// nonBlankSources trims the <source> roots and drops empty ones.
+func nonBlankSources(raw []string) []string {
 	var sources []string
-	for _, source := range root.Sources {
+	for _, source := range raw {
 		if source = strings.TrimSpace(source); source != "" {
 			sources = append(sources, source)
 		}
 	}
-	files := map[string]*model.FileCoverage{}
-	var order []string
-	for _, p := range root.Packages {
-		for _, c := range p.Classes {
-			name := normalizePath(c.Filename)
-			if name == "" {
-				continue
-			}
-			fc, ok := files[name]
-			if !ok {
-				fc = &model.FileCoverage{Path: name, Language: language}
-				files[name] = fc
-				order = append(order, name)
-			}
-			for _, ln := range c.Lines {
-				if ln.Number <= 0 {
-					continue
-				}
-				hits := max(0, ln.Hits)
-				fc.LineHits = append(fc.LineHits, model.LineHit{Line: ln.Number, Hits: hits})
-				fc.Lines.Total++
-				if hits > 0 {
-					fc.Lines.Covered++
-				}
-				if cov, tot, ok := parseConditionCoverage(ln.ConditionCoverage); ok {
-					fc.Branches.Covered += cov
-					fc.Branches.Total += tot
-				}
-			}
+	return sources
+}
+
+func addCoberturaLines(fc *model.FileCoverage, lines []coberturaLine) {
+	for _, ln := range lines {
+		if ln.Number <= 0 {
+			continue
+		}
+		addLineHit(fc, ln.Number, max(0, ln.Hits))
+		if covered, total, ok := parseConditionCoverage(ln.ConditionCoverage); ok {
+			fc.Branches.Covered += covered
+			fc.Branches.Total += total
 		}
 	}
-	out := make([]model.FileCoverage, 0, len(order))
-	for _, k := range order {
-		out = append(out, *files[k])
+}
+
+// coverageFileSet merges classes that name the same file (partial classes,
+// equivalent spellings) into one entry, preserving first-seen order.
+type coverageFileSet struct {
+	language string
+	byPath   map[string]*model.FileCoverage
+	order    []string
+}
+
+func (s *coverageFileSet) file(path string) *model.FileCoverage {
+	fc, ok := s.byPath[path]
+	if !ok {
+		fc = &model.FileCoverage{Path: path, Language: s.language}
+		s.byPath[path] = fc
+		s.order = append(s.order, path)
 	}
-	return out, sources, nil
+	return fc
+}
+
+func (s *coverageFileSet) list() []model.FileCoverage {
+	out := make([]model.FileCoverage, 0, len(s.order))
+	for _, path := range s.order {
+		out = append(out, *s.byPath[path])
+	}
+	return out
 }
 
 // parseConditionCoverage extracts "(covered/total)" from strings like

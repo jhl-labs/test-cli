@@ -1,14 +1,18 @@
 package ingest
 
 import (
-	"bytes"
 	"encoding/xml"
-	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/jhl-labs/test-cli/internal/model"
 )
+
+// msPerSecond converts JUnit's second-based durations to milliseconds.
+const msPerSecond = 1000
+
+// defaultJUnitSuiteName labels suites whose reporter left the name empty.
+const defaultJUnitSuiteName = "tests"
 
 // junitSuites mirrors the <testsuites> wrapper element. Many tools emit a bare
 // <testsuite> root instead, which we handle by also trying junitSuite directly.
@@ -64,49 +68,6 @@ func parseLenientSeconds(value string) float64 {
 	return seconds // Normalize() clamps negative/NaN/Inf durations
 }
 
-var xmlNumericCharRef = regexp.MustCompile(`&#(x[0-9a-fA-F]+|[0-9]+);`)
-
-// sanitizeXMLText replaces characters that XML 1.0 forbids (raw control bytes
-// and numeric references to them, typically ANSI color codes captured from
-// test output) with U+FFFD. encoding/xml otherwise rejects the whole document.
-func sanitizeXMLText(data []byte) []byte {
-	clean := data
-	if bytes.ContainsFunc(data, illegalXMLRune) {
-		clean = bytes.Map(func(r rune) rune {
-			if illegalXMLRune(r) {
-				return '\uFFFD'
-			}
-			return r
-		}, data)
-	}
-	if !bytes.Contains(clean, []byte("&#")) {
-		return clean
-	}
-	return xmlNumericCharRef.ReplaceAllFunc(clean, func(ref []byte) []byte {
-		digits, base := string(ref[2:len(ref)-1]), 10
-		if digits[0] == 'x' {
-			digits, base = digits[1:], 16
-		}
-		code, err := strconv.ParseUint(digits, base, 32)
-		if err != nil || illegalXMLRune(rune(code)) {
-			return []byte("\uFFFD")
-		}
-		return ref
-	})
-}
-
-func illegalXMLRune(r rune) bool {
-	switch {
-	case r == '\t', r == '\n', r == '\r':
-		return false
-	case r < 0x20, r == 0xFFFE, r == 0xFFFF, r > 0x10FFFF:
-		return true
-	case r >= 0xD800 && r <= 0xDFFF:
-		return true
-	}
-	return false
-}
-
 type junitDetail struct {
 	Message string `xml:"message,attr"`
 	Type    string `xml:"type,attr"`
@@ -123,61 +84,71 @@ func looksLikeJUnit(data []byte) bool {
 // jest-junit, dotnet junit logger, surefire, and cargo-nextest) into normalized
 // suites. The language label is attached to every suite for grouping.
 func ParseJUnit(data []byte, language string) ([]model.TestSuite, error) {
-	data = sanitizeXMLText(data)
-	var suites []junitSuite
-	var root junitSuites
-	if err := xml.Unmarshal(data, &root); err == nil {
-		if len(root.Cases) > 0 {
-			suites = append(suites, junitSuite{
-				Name:  firstNonEmpty(root.Name, "tests"),
-				Time:  root.Time,
-				Cases: root.Cases,
-			})
-		}
-		suites = append(suites, root.Suites...)
-		if root.XMLName.Local == "testsuites" && len(suites) == 0 {
-			return nil, nil
-		}
-	} else {
-		// Fall back to a bare <testsuite> root (many tools emit this).
-		var single junitSuite
-		if err := xml.Unmarshal(data, &single); err != nil {
-			return nil, err
-		}
-		if single.Name != "" || len(single.Cases) > 0 || len(single.Nested) > 0 {
-			suites = []junitSuite{single}
-		}
+	roots, err := decodeJUnitRoots(sanitizeXMLText(data))
+	if err != nil {
+		return nil, err
 	}
-
 	var out []model.TestSuite
-	var walk func(s junitSuite)
-	walk = func(s junitSuite) {
-		if len(s.Cases) > 0 {
-			out = append(out, convertJUnitSuite(s, language))
-		}
-		for _, n := range s.Nested {
-			walk(n)
-		}
-	}
-	for _, s := range suites {
-		walk(s)
+	for _, root := range roots {
+		out = appendJUnitSuites(out, root, language)
 	}
 	return out, nil
 }
 
+// decodeJUnitRoots returns the top-level suites of a document whose root is
+// either a <testsuites> wrapper or a bare <testsuite>.
+func decodeJUnitRoots(data []byte) ([]junitSuite, error) {
+	var wrapper junitSuites
+	if err := xml.Unmarshal(data, &wrapper); err == nil {
+		return wrapper.rootSuites(), nil
+	}
+	// Fall back to a bare <testsuite> root (many tools emit this).
+	var single junitSuite
+	if err := xml.Unmarshal(data, &single); err != nil {
+		return nil, err
+	}
+	return []junitSuite{single}, nil
+}
+
+// rootSuites lists the wrapper's suites, preceded by a synthetic suite for
+// test cases that sit directly under <testsuites>.
+func (w junitSuites) rootSuites() []junitSuite {
+	var suites []junitSuite
+	if len(w.Cases) > 0 {
+		suites = append(suites, junitSuite{
+			Name:  firstNonEmpty(w.Name, defaultJUnitSuiteName),
+			Time:  w.Time,
+			Cases: w.Cases,
+		})
+	}
+	return append(suites, w.Suites...)
+}
+
+// appendJUnitSuites flattens s and its nested suites depth-first, keeping only
+// suites that directly contain test cases.
+func appendJUnitSuites(out []model.TestSuite, s junitSuite, language string) []model.TestSuite {
+	if len(s.Cases) > 0 {
+		out = append(out, convertJUnitSuite(s, language))
+	}
+	for _, nested := range s.Nested {
+		out = appendJUnitSuites(out, nested, language)
+	}
+	return out
+}
+
 func convertJUnitSuite(s junitSuite, language string) model.TestSuite {
 	suite := model.TestSuite{
-		Name:       firstNonEmpty(s.Name, "tests"),
+		Name:       firstNonEmpty(s.Name, defaultJUnitSuiteName),
 		Language:   language,
 		File:       s.File,
-		DurationMs: float64(s.Time) * 1000,
+		DurationMs: float64(s.Time) * msPerSecond,
 	}
 	for _, c := range s.Cases {
 		tc := model.TestCase{
 			Name:       c.Name,
 			Classname:  c.Classname,
 			Status:     model.StatusPassed,
-			DurationMs: float64(c.Time) * 1000,
+			DurationMs: float64(c.Time) * msPerSecond,
 		}
 		switch {
 		case len(c.Errors) > 0:

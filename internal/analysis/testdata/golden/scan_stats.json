@@ -1,0 +1,172 @@
+[
+  {
+    "Path": "cs/Lonely.cs",
+    "Language": "csharp",
+    "Lines": 1,
+    "Branches": 0,
+    "Complexity": 1,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "cs/Svc.cs",
+    "Language": "csharp",
+    "Lines": 3,
+    "Branches": 3,
+    "Complexity": 12,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "jv/src/main/java/a/Peer.java",
+    "Language": "java",
+    "Lines": 2,
+    "Branches": 0,
+    "Complexity": 2,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "jv/src/main/java/a/Svc.java",
+    "Language": "java",
+    "Lines": 4,
+    "Branches": 3,
+    "Complexity": 13,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "jv/src/main/java/b/Far.kt",
+    "Language": "java",
+    "Lines": 2,
+    "Branches": 0,
+    "Complexity": 2,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "pkg/__init__.py",
+    "Language": "python",
+    "Lines": 1,
+    "Branches": 0,
+    "Complexity": 1,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "pkg/core.py",
+    "Language": "python",
+    "Lines": 15,
+    "Branches": 5,
+    "Complexity": 30,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "pkg/orphan.py",
+    "Language": "python",
+    "Lines": 2,
+    "Branches": 0,
+    "Complexity": 2,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "pkg/perf_benchmark.py",
+    "Language": "python",
+    "Lines": 2,
+    "Branches": 0,
+    "Complexity": 2,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "rs/src/decl.rs",
+    "Language": "rust",
+    "Lines": 1,
+    "Branches": 0,
+    "Complexity": 1,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "rs/src/lib.rs",
+    "Language": "rust",
+    "Lines": 11,
+    "Branches": 2,
+    "Complexity": 17,
+    "InlineTests": true,
+    "InlineAssertions": 1,
+    "InlineTestFuncs": 1
+  },
+  {
+    "Path": "rs/src/plain.rs",
+    "Language": "rust",
+    "Lines": 1,
+    "Branches": 1,
+    "Complexity": 4,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "svc/decl.go",
+    "Language": "go",
+    "Lines": 5,
+    "Branches": 0,
+    "Complexity": 5,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "svc/svc.go",
+    "Language": "go",
+    "Lines": 19,
+    "Branches": 6,
+    "Complexity": 37,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "web/src/app.ts",
+    "Language": "typescript",
+    "Lines": 12,
+    "Branches": 7,
+    "Complexity": 33,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "web/src/util.tsx",
+    "Language": "typescript",
+    "Lines": 1,
+    "Branches": 0,
+    "Complexity": 1,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  },
+  {
+    "Path": "web/src/widget/index.ts",
+    "Language": "typescript",
+    "Lines": 1,
+    "Branches": 0,
+    "Complexity": 1,
+    "InlineTests": false,
+    "InlineAssertions": 0,
+    "InlineTestFuncs": 0
+  }
+]

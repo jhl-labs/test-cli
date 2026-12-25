@@ -1,0 +1,54 @@
+{
+  "base": "HEAD",
+  "filesChanged": 5,
+  "sourceFilesChanged": 3,
+  "changedLines": 10,
+  "coverableLines": 1,
+  "coveredLines": 0,
+  "uncoveredLines": 1,
+  "unmappedLines": 9,
+  "filesWithoutCoverage": 1,
+  "coveragePct": 0,
+  "files": [
+    {
+      "path": "new.go",
+      "language": "go",
+      "changedLines": 5,
+      "coverableLines": 0,
+      "coveredLines": 0,
+      "uncoveredLines": 0,
+      "unmappedLines": 5,
+      "coveragePct": 0,
+      "coverageReported": false,
+      "coverageRequired": true
+    },
+    {
+      "path": "a.go",
+      "language": "go",
+      "coveragePath": "a.go",
+      "changedLines": 2,
+      "coverableLines": 1,
+      "coveredLines": 0,
+      "uncoveredLines": 1,
+      "unmappedLines": 1,
+      "coveragePct": 0,
+      "coverageReported": true,
+      "coverageRequired": true,
+      "uncoveredLineNumbers": [
+        10
+      ]
+    },
+    {
+      "path": "types.go",
+      "language": "go",
+      "changedLines": 3,
+      "coverableLines": 0,
+      "coveredLines": 0,
+      "uncoveredLines": 0,
+      "unmappedLines": 3,
+      "coveragePct": 0,
+      "coverageReported": false,
+      "coverageRequired": false
+    }
+  ]
+}

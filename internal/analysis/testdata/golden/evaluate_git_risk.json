@@ -1,0 +1,182 @@
+{
+  "quality": {
+    "score": 87,
+    "grade": "B",
+    "risk": "high",
+    "dimensions": [
+      {
+        "id": "reliability",
+        "name": "Test reliability",
+        "score": 100,
+        "weight": 35,
+        "detail": "1 passed, 0 failed, 0 errors"
+      },
+      {
+        "id": "line-coverage",
+        "name": "Line coverage",
+        "score": 91,
+        "weight": 30,
+        "detail": "10/11 executable lines covered"
+      },
+      {
+        "id": "branch-coverage",
+        "name": "Branch coverage",
+        "score": 0,
+        "weight": 10,
+        "detail": "No branch coverage data was reported"
+      },
+      {
+        "id": "test-hygiene",
+        "name": "Test hygiene",
+        "score": 100,
+        "weight": 15,
+        "detail": "0 skipped tests, 0 static test smells"
+      },
+      {
+        "id": "coverage-distribution",
+        "name": "Coverage distribution",
+        "score": 95,
+        "weight": 10,
+        "detail": "Equal-weight average across 2 covered files"
+      }
+    ],
+    "summary": {
+      "critical": 0,
+      "high": 2,
+      "medium": 0,
+      "low": 0,
+      "info": 1
+    },
+    "findings": [
+      {
+        "id": "RISK-001",
+        "severity": "high",
+        "category": "risk",
+        "title": "High-churn, low-coverage risk hotspots",
+        "detail": "Files that change often, are comparatively complex, and lack coverage concentrate regression risk.",
+        "evidence": "1 file(s) with risk score \u003e= 0.6; top: big.go (churn 4, complexity 275, coverage 0.0%)",
+        "recommendation": "Add tests to the top entries of report.risk before lower-risk files; churn keeps re-exposing these paths."
+      },
+      {
+        "id": "STATIC-007",
+        "severity": "high",
+        "category": "test-design",
+        "title": "Source files without mapped tests",
+        "detail": "Heuristic name/import mapping found production source files that no test file appears to exercise.",
+        "evidence": "4 unmapped source file(s); see quality.static.testMappings",
+        "recommendation": "Add conventionally named tests for the unmapped files, starting with any that also appear in report.risk."
+      },
+      {
+        "id": "COV-003",
+        "severity": "info",
+        "category": "coverage",
+        "title": "Branch coverage is unavailable",
+        "detail": "Line coverage cannot show whether both outcomes of decisions were exercised.",
+        "evidence": "coverage.summary.branches.total = 0",
+        "recommendation": "Enable branch coverage where the ecosystem supports it and add decision-path tests for critical logic."
+      }
+    ],
+    "static": {
+      "sourceFiles": 4,
+      "testFiles": 0,
+      "sourceLines": 106,
+      "testLines": 0,
+      "testToSourceRatio": 0,
+      "inventory": [
+        {
+          "language": "go",
+          "sourceFiles": 4,
+          "testFiles": 0,
+          "sourceLines": 106,
+          "testLines": 0
+        }
+      ],
+      "testMappings": [
+        {
+          "sourcePath": "a.go",
+          "language": "go",
+          "assertionCount": 0,
+          "testFuncCount": 0,
+          "heuristic": true
+        },
+        {
+          "sourcePath": "big.go",
+          "language": "go",
+          "assertionCount": 0,
+          "testFuncCount": 0,
+          "heuristic": true
+        },
+        {
+          "sourcePath": "small.go",
+          "language": "go",
+          "assertionCount": 0,
+          "testFuncCount": 0,
+          "heuristic": true
+        },
+        {
+          "sourcePath": "sub/other.go",
+          "language": "go",
+          "assertionCount": 0,
+          "testFuncCount": 0,
+          "heuristic": true
+        }
+      ],
+      "unmappedSources": 4
+    },
+    "slowTests": [
+      {
+        "language": "go",
+        "suite": "s",
+        "name": "a",
+        "status": "passed",
+        "durationMs": 1
+      }
+    ],
+    "coverageHotspots": [
+      {
+        "path": "a.go",
+        "language": "go",
+        "coveragePct": 90,
+        "uncoveredLines": 1,
+        "risk": "low"
+      }
+    ]
+  },
+  "risk": {
+    "base": "90 days",
+    "files": [
+      {
+        "path": "big.go",
+        "language": "go",
+        "churn": 4,
+        "complexity": 275,
+        "coveragePct": 0,
+        "riskScore": 1
+      },
+      {
+        "path": "sub/other.go",
+        "language": "go",
+        "churn": 1,
+        "complexity": 2,
+        "coveragePct": 0,
+        "riskScore": 0.4353
+      },
+      {
+        "path": "a.go",
+        "language": "go",
+        "churn": 1,
+        "complexity": 10,
+        "coveragePct": 90,
+        "riskScore": 0.2409
+      },
+      {
+        "path": "small.go",
+        "language": "go",
+        "churn": 1,
+        "complexity": 2,
+        "coveragePct": 100,
+        "riskScore": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,385 @@
+{
+  "sourceFiles": 17,
+  "testFiles": 14,
+  "sourceLines": 83,
+  "testLines": 1090,
+  "testToSourceRatio": 13.13,
+  "inventory": [
+    {
+      "language": "csharp",
+      "sourceFiles": 2,
+      "testFiles": 2,
+      "sourceLines": 4,
+      "testLines": 13
+    },
+    {
+      "language": "go",
+      "sourceFiles": 2,
+      "testFiles": 2,
+      "sourceLines": 24,
+      "testLines": 1024
+    },
+    {
+      "language": "java",
+      "sourceFiles": 3,
+      "testFiles": 2,
+      "sourceLines": 8,
+      "testLines": 12
+    },
+    {
+      "language": "python",
+      "sourceFiles": 4,
+      "testFiles": 3,
+      "sourceLines": 20,
+      "testLines": 15
+    },
+    {
+      "language": "rust",
+      "sourceFiles": 3,
+      "testFiles": 2,
+      "sourceLines": 13,
+      "testLines": 11
+    },
+    {
+      "language": "typescript",
+      "sourceFiles": 3,
+      "testFiles": 3,
+      "sourceLines": 14,
+      "testLines": 15
+    }
+  ],
+  "smells": [
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "cs/SvcTests.cs",
+      "line": 4,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "hard-wait",
+      "severity": "medium",
+      "path": "cs/SvcTests.cs",
+      "line": 5,
+      "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "cs/SvcTests.cs",
+      "line": 7,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "hard-wait",
+      "severity": "medium",
+      "path": "cs/SvcTests.cs",
+      "line": 8,
+      "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "cs/SvcTests.cs",
+      "line": 9,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "jv/src/test/java/a/SvcTest.java",
+      "line": 5,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "hard-wait",
+      "severity": "medium",
+      "path": "jv/src/test/java/a/SvcTest.java",
+      "line": 6,
+      "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "jv/src/test/java/a/SvcTest.java",
+      "line": 8,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "pkg/util_test.py",
+      "line": 1,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "rs/tests/it.rs",
+      "line": 4,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "hard-wait",
+      "severity": "medium",
+      "path": "rs/tests/it.rs",
+      "line": 6,
+      "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+    },
+    {
+      "rule": "large-test-file",
+      "severity": "low",
+      "path": "svc/large_test.go",
+      "line": 1,
+      "message": "test file has 1004 non-empty lines"
+    },
+    {
+      "rule": "hard-wait",
+      "severity": "medium",
+      "path": "svc/svc_test.go",
+      "line": 13,
+      "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "svc/svc_test.go",
+      "line": 20,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "svc/svc_test.go",
+      "line": 21,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "tests/test_core.py",
+      "line": 4,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "hard-wait",
+      "severity": "medium",
+      "path": "tests/test_core.py",
+      "line": 9,
+      "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "tests/test_core.py",
+      "line": 11,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "web/__tests__/widget.js",
+      "line": 2,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "focused-test",
+      "severity": "high",
+      "path": "web/__tests__/widget.js",
+      "line": 2,
+      "message": "focused test marker can exclude the rest of the suite"
+    },
+    {
+      "rule": "focused-test",
+      "severity": "high",
+      "path": "web/src/app.test.ts",
+      "line": 4,
+      "message": "focused test marker can exclude the rest of the suite"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "web/src/app.test.ts",
+      "line": 5,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "disabled-test",
+      "severity": "medium",
+      "path": "web/src/app.test.ts",
+      "line": 6,
+      "message": "disabled or skipped test marker"
+    },
+    {
+      "rule": "focused-test",
+      "severity": "high",
+      "path": "web/src/app.test.ts",
+      "line": 7,
+      "message": "focused test marker can exclude the rest of the suite"
+    },
+    {
+      "rule": "hard-wait",
+      "severity": "medium",
+      "path": "web/src/app.test.ts",
+      "line": 8,
+      "message": "fixed sleep/delay can make tests slow or timing-sensitive"
+    }
+  ],
+  "testMappings": [
+    {
+      "sourcePath": "cs/Lonely.cs",
+      "language": "csharp",
+      "assertionCount": 0,
+      "testFuncCount": 0,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "pkg/orphan.py",
+      "language": "python",
+      "assertionCount": 0,
+      "testFuncCount": 0,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "rs/src/decl.rs",
+      "language": "rust",
+      "assertionCount": 0,
+      "testFuncCount": 0,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "cs/Svc.cs",
+      "language": "csharp",
+      "testPaths": [
+        "cs/SvcTests.cs",
+        "cs/test/Helper.cs"
+      ],
+      "assertionCount": 2,
+      "testFuncCount": 3,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "jv/src/main/java/a/Peer.java",
+      "language": "java",
+      "testPaths": [
+        "jv/src/test/java/a/SvcTest.java"
+      ],
+      "assertionCount": 2,
+      "testFuncCount": 2,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "jv/src/main/java/a/Svc.java",
+      "language": "java",
+      "testPaths": [
+        "jv/src/test/java/a/SvcTest.java"
+      ],
+      "assertionCount": 2,
+      "testFuncCount": 2,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "jv/src/main/java/b/Far.kt",
+      "language": "java",
+      "testPaths": [
+        "jv/tests/FarTests.kt"
+      ],
+      "assertionCount": 1,
+      "testFuncCount": 1,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "pkg/__init__.py",
+      "language": "python",
+      "testPaths": [
+        "tests/test_core.py"
+      ],
+      "assertionCount": 2,
+      "testFuncCount": 2,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "pkg/core.py",
+      "language": "python",
+      "testPaths": [
+        "tests/test_core.py"
+      ],
+      "assertionCount": 2,
+      "testFuncCount": 2,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "rs/src/lib.rs",
+      "language": "rust",
+      "testPaths": [
+        "rs/src/lib.rs"
+      ],
+      "assertionCount": 1,
+      "testFuncCount": 1,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "rs/src/plain.rs",
+      "language": "rust",
+      "testPaths": [
+        "rs/tests/it.rs"
+      ],
+      "assertionCount": 3,
+      "testFuncCount": 2,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "svc/decl.go",
+      "language": "go",
+      "testPaths": [
+        "svc/large_test.go",
+        "svc/svc_test.go"
+      ],
+      "assertionCount": 2,
+      "testFuncCount": 3,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "svc/svc.go",
+      "language": "go",
+      "testPaths": [
+        "svc/large_test.go",
+        "svc/svc_test.go"
+      ],
+      "assertionCount": 2,
+      "testFuncCount": 3,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "web/src/app.ts",
+      "language": "typescript",
+      "testPaths": [
+        "web/src/app.test.ts"
+      ],
+      "assertionCount": 2,
+      "testFuncCount": 3,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "web/src/util.tsx",
+      "language": "typescript",
+      "testPaths": [
+        "web/src/util.spec.tsx"
+      ],
+      "assertionCount": 1,
+      "testFuncCount": 1,
+      "heuristic": true
+    },
+    {
+      "sourcePath": "web/src/widget/index.ts",
+      "language": "typescript",
+      "testPaths": [
+        "web/__tests__/widget.js"
+      ],
+      "assertionCount": 0,
+      "testFuncCount": 1,
+      "heuristic": true
+    }
+  ],
+  "unmappedSources": 2
+}

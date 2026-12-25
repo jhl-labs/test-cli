@@ -43,22 +43,7 @@ func AnalyzeHistory(current *model.Report, historical []*model.Report) {
 	history.FlakyTests = flakyTests(runs)
 	current.Quality.History = history
 
-	findings := make([]model.QualityFinding, 0, len(current.Quality.Findings))
-	for _, finding := range current.Quality.Findings {
-		if !strings.HasPrefix(finding.ID, "FLAKY-") && !strings.HasPrefix(finding.ID, "TREND-") {
-			findings = append(findings, finding)
-		}
-	}
-	current.Quality.Findings = append(findings, historyFindings(history)...)
-	sort.SliceStable(current.Quality.Findings, func(i, j int) bool {
-		a, b := severityRank(current.Quality.Findings[i].Severity), severityRank(current.Quality.Findings[j].Severity)
-		if a != b {
-			return a < b
-		}
-		return current.Quality.Findings[i].ID < current.Quality.Findings[j].ID
-	})
-	current.Quality.Summary = summarize(current.Quality.Findings)
-	current.Quality.Risk = risk(current.Quality.Score, current.Quality.Findings)
+	replaceDerivedFindings(&current.Quality, historyFindings(history), prefixFlaky, prefixTrend)
 }
 
 func orderedHistory(current *model.Report, historical []*model.Report) []*model.Report {
@@ -83,12 +68,7 @@ func historyKey(report *model.Report) string {
 	var observation strings.Builder
 	fmt.Fprintf(&observation, "%s|%s|%d|%d|%.6f|%d|%.6f", report.GeneratedAt.UTC().Format("2006-01-02T15:04:05.999999999Z07:00"), report.Root, report.Test.Summary.Total, failureCount(report), report.Test.Summary.DurationMs, report.Coverage.Summary.Lines.Total, report.Coverage.Summary.Lines.Pct)
 	states := testStatuses(report)
-	keys := make([]string, 0, len(states))
-	for key := range states {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
+	for _, key := range sortedKeys(states) {
 		fmt.Fprintf(&observation, "|%q=%s", key, states[key].status)
 	}
 	digest := sha256.Sum256([]byte(observation.String()))
@@ -97,124 +77,80 @@ func historyKey(report *model.Report) string {
 
 func trendMetric(values []float64, stableEpsilon float64) model.TrendMetric {
 	if len(values) == 0 {
-		return model.TrendMetric{Direction: "stable"}
+		return model.TrendMetric{Direction: trendStable}
 	}
-	metric := model.TrendMetric{First: values[0], Last: values[len(values)-1]}
+	metric := model.TrendMetric{First: values[0], Last: values[len(values)-1], Slope: leastSquaresSlope(values), Direction: trendStable}
 	metric.Delta = metric.Last - metric.First
-	if len(values) > 1 {
-		n := float64(len(values))
-		var sumX, sumY, sumXY, sumXX float64
-		for i, value := range values {
-			x := float64(i)
-			sumX += x
-			sumY += value
-			sumXY += x * value
-			sumXX += x * x
-		}
-		denominator := n*sumXX - sumX*sumX
-		if denominator != 0 {
-			metric.Slope = (n*sumXY - sumX*sumY) / denominator
-		}
-	}
 	switch {
 	case metric.Slope > stableEpsilon:
 		metric.Direction = "increasing"
 	case metric.Slope < -stableEpsilon:
 		metric.Direction = "decreasing"
-	default:
-		metric.Direction = "stable"
 	}
 	return metric
 }
 
-type flakyAccumulator struct {
-	model.FlakyTest
+// leastSquaresSlope fits value = a + slope*index and returns the slope; it is
+// 0 for fewer than two samples.
+func leastSquaresSlope(values []float64) float64 {
+	n := float64(len(values))
+	var sumX, sumY, sumXY, sumXX float64
+	for i, value := range values {
+		x := float64(i)
+		sumX += x
+		sumY += value
+		sumXY += x * value
+		sumXX += x * x
+	}
+	denominator := n*sumXX - sumX*sumX
+	if denominator == 0 {
+		return 0
+	}
+	return (n*sumXY - sumX*sumY) / denominator
 }
 
-func flakyTests(runs []*model.Report) []model.FlakyTest {
-	byTest := map[string]*flakyAccumulator{}
-	for _, run := range runs {
-		states := testStatuses(run)
-		for key, state := range states {
-			a := byTest[key]
-			if a == nil {
-				a = &flakyAccumulator{FlakyTest: model.FlakyTest{Language: state.language, Suite: state.suite, Classname: state.classname, Name: state.name}}
-				byTest[key] = a
-			}
-			a.Observations++
-			switch state.status {
-			case model.StatusPassed:
-				a.Passed++
-			case model.StatusFailed, model.StatusError:
-				a.Failed++
-			case model.StatusSkipped:
-				a.Skipped++
-			}
-			a.RecentStatuses = append(a.RecentStatuses, state.status)
-			if len(a.RecentStatuses) > 12 {
-				a.RecentStatuses = a.RecentStatuses[len(a.RecentStatuses)-12:]
-			}
-		}
-	}
-	var out []model.FlakyTest
-	for _, a := range byTest {
-		executed := a.Passed + a.Failed
-		if a.Observations < 3 || a.Passed == 0 || a.Failed == 0 || executed == 0 {
-			continue
-		}
-		a.FlakeRatePct = math.Round(float64(a.Failed)/float64(executed)*1000) / 10
-		out = append(out, a.FlakyTest)
-	}
-	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].Failed != out[j].Failed {
-			return out[i].Failed > out[j].Failed
-		}
-		if out[i].FlakeRatePct != out[j].FlakeRatePct {
-			return out[i].FlakeRatePct > out[j].FlakeRatePct
-		}
-		a := out[i].Language + "\x00" + out[i].Suite + "\x00" + out[i].Name
-		b := out[j].Language + "\x00" + out[j].Suite + "\x00" + out[j].Name
-		return a < b
-	})
-	if len(out) > 50 {
-		out = out[:50]
-	}
-	return out
-}
+// Trend thresholds; trends need at least minTrendRuns observations.
+const trendStable = "stable"
+const minTrendRuns = 3
+const coverageTrendSlope = -0.5
+const scoreTrendSlope = -1
+const scoreTrendDelta = -3
+const testCountTrendMinimum = 10
+const testCountDropFloor = 5
+const testCountDropShare = 0.2
+const categoryTrend = "trend"
 
 func historyFindings(history *model.QualityHistory) []model.QualityFinding {
 	if history == nil || history.Runs < 2 {
 		return nil
 	}
-	var out []model.QualityFinding
-	add := func(id, severity, category, title, detail, evidence, recommendation string) {
-		out = append(out, model.QualityFinding{ID: id, Severity: severity, Category: category, Title: title, Detail: detail, Evidence: evidence, Recommendation: recommendation})
-	}
-	if len(history.FlakyTests) > 0 {
-		severity := "medium"
-		for _, test := range history.FlakyTests {
-			if test.Failed >= 2 || test.FlakeRatePct >= 50 {
-				severity = "high"
-				break
-			}
-		}
-		add("FLAKY-001", severity, "flakiness", "Repeated pass/fail transitions", "Tests changed between passing and failing states across at least three observed runs.", fmt.Sprintf("%d flaky candidate(s) across %d runs", len(history.FlakyTests), history.Runs), "Remove shared-state, timing, order, and environment sensitivity; keep the test quarantined only with an owner and expiry.")
-	}
-	if history.Runs >= 3 && history.LineCoveragePct.Slope <= -0.5 && history.LineCoveragePct.Delta <= -1 {
-		severity := "medium"
-		if history.LineCoveragePct.Delta <= -5 {
-			severity = "high"
-		}
-		add("TREND-001", severity, "trend", "Line coverage is trending down", "The least-squares trend and first-to-current movement both show declining coverage.", fmt.Sprintf("%+.2f points/run; %.1f%% → %.1f%%", history.LineCoveragePct.Slope, history.LineCoveragePct.First, history.LineCoveragePct.Last), "Stop baseline erosion and prioritize persistent file-level hotspots before adding broad low-value tests.")
-	}
-	if history.Runs >= 3 && history.QualityScore.Slope <= -1 && history.QualityScore.Delta <= -3 {
-		add("TREND-002", "medium", "trend", "Quality score is trending down", "Multiple QA dimensions are weakening across the observed run window.", fmt.Sprintf("%+.2f score/run; %.0f → %.0f", history.QualityScore.Slope, history.QualityScore.First, history.QualityScore.Last), "Inspect dimension history and recurring findings instead of accepting each small regression independently.")
-	}
-	if history.Runs >= 3 && history.TestDurationMs.First > 0 && history.TestDurationMs.Delta >= 1000 && history.TestDurationMs.Last/history.TestDurationMs.First >= 1.25 {
-		add("TREND-003", "medium", "performance", "Test duration is trending up", "The feedback loop is materially slower across the observed run window.", fmt.Sprintf("%.0f ms → %.0f ms (%+.0f ms)", history.TestDurationMs.First, history.TestDurationMs.Last, history.TestDurationMs.Delta), "Use per-test duration history and current slow-test rankings to find accumulating setup or I/O cost.")
-	}
-	if history.Runs >= 3 && history.Tests.First >= 10 && history.Tests.Delta <= -math.Max(5, history.Tests.First*0.2) {
-		add("TREND-004", "medium", "trend", "Reported test count declined", "A substantial part of the previously observed suite is no longer present in the report.", fmt.Sprintf("%.0f → %.0f tests", history.Tests.First, history.Tests.Last), "Confirm that tests were intentionally consolidated rather than excluded by discovery, filters, or focused-test markers.")
+	out := flakyFindings(history)
+	if history.Runs >= minTrendRuns {
+		out = append(out, trendFindings(history)...)
 	}
 	return out
+}
+
+// trendFindings reports sustained declines; the caller guarantees enough runs
+// for a trend to be meaningful.
+func trendFindings(history *model.QualityHistory) []model.QualityFinding {
+	var out []model.QualityFinding
+	if lines := history.LineCoveragePct; lines.Slope <= coverageTrendSlope && lines.Delta <= lineRegressionPts {
+		severity := severityIf(lines.Delta <= lineRegressionHighPts, severityHigh, severityMedium)
+		out = append(out, model.QualityFinding{ID: "TREND-001", Severity: severity, Category: categoryTrend, Title: "Line coverage is trending down", Detail: "The least-squares trend and first-to-current movement both show declining coverage.", Evidence: fmt.Sprintf("%+.2f points/run; %.1f%% → %.1f%%", lines.Slope, lines.First, lines.Last), Recommendation: "Stop baseline erosion and prioritize persistent file-level hotspots before adding broad low-value tests."})
+	}
+	if score := history.QualityScore; score.Slope <= scoreTrendSlope && score.Delta <= scoreTrendDelta {
+		out = append(out, model.QualityFinding{ID: "TREND-002", Severity: severityMedium, Category: categoryTrend, Title: "Quality score is trending down", Detail: "Multiple QA dimensions are weakening across the observed run window.", Evidence: fmt.Sprintf("%+.2f score/run; %.0f → %.0f", score.Slope, score.First, score.Last), Recommendation: "Inspect dimension history and recurring findings instead of accepting each small regression independently."})
+	}
+	if duration := history.TestDurationMs; durationTrendingUp(duration) {
+		out = append(out, model.QualityFinding{ID: "TREND-003", Severity: severityMedium, Category: categoryPerformance, Title: "Test duration is trending up", Detail: "The feedback loop is materially slower across the observed run window.", Evidence: fmt.Sprintf("%.0f ms → %.0f ms (%+.0f ms)", duration.First, duration.Last, duration.Delta), Recommendation: "Use per-test duration history and current slow-test rankings to find accumulating setup or I/O cost."})
+	}
+	if tests := history.Tests; tests.First >= testCountTrendMinimum && tests.Delta <= -math.Max(testCountDropFloor, tests.First*testCountDropShare) {
+		out = append(out, model.QualityFinding{ID: "TREND-004", Severity: severityMedium, Category: categoryTrend, Title: "Reported test count declined", Detail: "A substantial part of the previously observed suite is no longer present in the report.", Evidence: fmt.Sprintf("%.0f → %.0f tests", tests.First, tests.Last), Recommendation: "Confirm that tests were intentionally consolidated rather than excluded by discovery, filters, or focused-test markers."})
+	}
+	return out
+}
+
+func durationTrendingUp(duration model.TrendMetric) bool {
+	return duration.First > 0 && duration.Delta >= durationRegressionMs && duration.Last/duration.First >= durationRegressionRatio
 }

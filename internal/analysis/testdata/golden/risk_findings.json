@@ -1,0 +1,11 @@
+[
+  {
+    "id": "RISK-001",
+    "severity": "high",
+    "category": "risk",
+    "title": "High-churn, low-coverage risk hotspots",
+    "detail": "Files that change often, are comparatively complex, and lack coverage concentrate regression risk.",
+    "evidence": "2 file(s) with risk score \u003e= 0.6; top: a.go (churn 7, complexity 120, coverage 12.5%)",
+    "recommendation": "Add tests to the top entries of report.risk before lower-risk files; churn keeps re-exposing these paths."
+  }
+]

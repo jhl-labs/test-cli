@@ -1,0 +1,62 @@
+{
+  "score": 0,
+  "grade": "",
+  "risk": "high",
+  "dimensions": null,
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 0,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "CHG-002",
+      "severity": "medium",
+      "category": "change",
+      "title": "Changed-line coverage is below target",
+      "detail": "Executable lines introduced or modified by this change are not sufficiently exercised.",
+      "evidence": "75.0% (3/4 changed executable lines)",
+      "recommendation": "Start with the listed uncovered changed lines and add behavior-focused tests for the new branches, boundaries, and failure paths."
+    }
+  ],
+  "static": {
+    "sourceFiles": 0,
+    "testFiles": 0,
+    "sourceLines": 0,
+    "testLines": 0,
+    "testToSourceRatio": 0,
+    "unmappedSources": 0
+  },
+  "changes": {
+    "base": "main",
+    "filesChanged": 1,
+    "sourceFilesChanged": 1,
+    "changedLines": 4,
+    "coverableLines": 4,
+    "coveredLines": 3,
+    "uncoveredLines": 1,
+    "unmappedLines": 0,
+    "filesWithoutCoverage": 0,
+    "coveragePct": 75,
+    "files": [
+      {
+        "path": "a.go",
+        "language": "go",
+        "coveragePath": "a.go",
+        "changedLines": 4,
+        "coverableLines": 4,
+        "coveredLines": 3,
+        "uncoveredLines": 1,
+        "unmappedLines": 0,
+        "coveragePct": 75,
+        "coverageReported": true,
+        "coverageRequired": true,
+        "uncoveredLineNumbers": [
+          2
+        ]
+      }
+    ]
+  }
+}

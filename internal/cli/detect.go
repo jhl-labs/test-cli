@@ -2,83 +2,78 @@ package cli
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/jhl-labs/test-cli/internal/config"
 	"github.com/jhl-labs/test-cli/internal/lang"
 )
 
-func runDetect(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("detect", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	root, err := parseWithTarget(fs, args, ".")
-	if err != nil {
-		return ExitUsage
-	}
-	abs, err := filepath.Abs(root)
-	if err != nil {
-		fmt.Fprintf(stderr, "test-cli: %v\n", err)
-		return ExitUsage
-	}
-	if info, statErr := os.Stat(abs); statErr != nil || !info.IsDir() {
-		fmt.Fprintf(stderr, "test-cli: target is not a readable directory: %s\n", abs)
-		return ExitUsage
-	}
-	cfg, err := config.Load(abs)
-	if err != nil {
-		fmt.Fprintf(stderr, "test-cli: %v\n", err)
-		return ExitRunFailure
-	}
+// detectEntry is one language row of the detect output (and its JSON shape).
+type detectEntry struct {
+	Language string   `json:"language"`
+	Title    string   `json:"title"`
+	Detected bool     `json:"detected"`
+	Tool     string   `json:"tool,omitempty"`
+	Ready    bool     `json:"ready"`
+	Issues   []string `json:"issues,omitempty"`
+}
 
-	type entry struct {
-		Language string   `json:"language"`
-		Title    string   `json:"title"`
-		Detected bool     `json:"detected"`
-		Tool     string   `json:"tool,omitempty"`
-		Ready    bool     `json:"ready"`
-		Issues   []string `json:"issues,omitempty"`
+// runDetect reports which supported languages apply to the target and whether
+// their toolchains are ready. It never fails on a missing toolchain.
+func runDetect(args []string, stdout, stderr io.Writer) int {
+	command := projectCommand{name: "detect", switchName: "json", switchUsage: "emit machine-readable JSON", inspect: detect}
+	return command.run(args, stdout, stderr)
+}
+
+// detect prints the detection result as text, or as JSON when the --json
+// switch is enabled.
+func detect(p projectInvocation) int {
+	entries := detectLanguages(p.root, p.cfg)
+	if p.enabled {
+		enc := json.NewEncoder(p.stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(map[string]any{"root": p.root, "languages": entries})
+		return ExitOK
 	}
-	var entries []entry
+	printDetection(p.stdout, p.root, entries)
+	return ExitOK
+}
+
+func detectLanguages(root string, cfg config.Config) []detectEntry {
+	var entries []detectEntry
 	for _, a := range lang.Registry {
-		override := cfg.Commands[a.Name]
-		e := entry{Language: a.Name, Title: a.Title, Detected: a.Present(abs) || containsString(cfg.Languages, a.Name) || len(override) > 0}
+		e := detectEntry{Language: a.Name, Title: a.Title, Detected: languageInUse(a, root, cfg)}
 		if e.Detected {
-			state := inspectToolchain(abs, a, override)
+			state := inspectToolchain(root, a, cfg.Commands[a.Name])
 			e.Tool, e.Ready, e.Issues = state.Tool, state.Ready, state.Missing
 		}
 		entries = append(entries, e)
 	}
+	return entries
+}
 
-	if *asJSON {
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
-		_ = enc.Encode(map[string]any{"root": abs, "languages": entries})
-		return ExitOK
-	}
-
-	fmt.Fprintf(stdout, "root: %s\n\n", abs)
-	any := false
+func printDetection(stdout io.Writer, root string, entries []detectEntry) {
+	fmt.Fprintf(stdout, "root: %s\n\n", root)
+	detectedAny := false
 	for _, e := range entries {
-		mark := "—"
-		status := "not detected"
-		if e.Detected {
-			any = true
-			if e.Ready {
-				mark, status = "✓", "ready ("+e.Tool+")"
-			} else {
-				mark, status = "!", "detected, missing "+strings.Join(e.Issues, "; ")
-			}
-		}
+		detectedAny = detectedAny || e.Detected
+		mark, status := e.summary()
 		fmt.Fprintf(stdout, "  %s %-22s %s\n", mark, e.Title, status)
 	}
-	if !any {
+	if !detectedAny {
 		fmt.Fprintln(stdout, "\nNo supported languages detected.")
 	}
-	return ExitOK
+}
+
+// summary returns the status mark and text shown for the entry.
+func (e detectEntry) summary() (mark, status string) {
+	switch {
+	case !e.Detected:
+		return "—", "not detected"
+	case e.Ready:
+		return "✓", "ready (" + e.Tool + ")"
+	}
+	return "!", "detected, missing " + strings.Join(e.Issues, "; ")
 }

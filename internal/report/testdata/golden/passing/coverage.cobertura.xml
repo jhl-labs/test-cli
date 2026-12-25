@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
+<coverage line-rate="1" branch-rate="0" lines-covered="3" lines-valid="3" branches-covered="0" branches-valid="0" version="test-cli" timestamp="1772600767">
+  <sources>
+    <source>/repo</source>
+  </sources>
+  <packages>
+    <package name="all" line-rate="1" branch-rate="0">
+      <classes>
+        <class name="a.go" filename="a.go" line-rate="1" branch-rate="0">
+          <lines>
+            <line number="1" hits="1"></line>
+            <line number="2" hits="1"></line>
+          </lines>
+        </class>
+        <class name="pkg/b.go" filename="pkg/b.go" line-rate="1" branch-rate="0">
+          <lines>
+            <line number="1" hits="1"></line>
+          </lines>
+        </class>
+      </classes>
+    </package>
+  </packages>
+</coverage>

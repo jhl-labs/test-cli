@@ -1,0 +1,11 @@
+version: 1
+
+suppress:
+  - metric: SEC-02
+    path: internal/runner/exec.go
+    reason: test-cli exists to run the project's own test command (go test, npm test, pytest, ./gradlew ...). The argv comes from the built-in language adapters or the operator's configuration and is executed without a shell; running a project's tests executes that project's code by definition, so a non-literal command is the feature, not an injection path.
+    owner: test-cli-maintainers
+  - metric: SEC-02
+    path: internal/cli/toolchain.go
+    reason: doctor runs the version probe declared by a built-in language adapter (for example "go version") with a fixed timeout and no shell, to report whether the toolchain needed for the project's tests is installed; the probe argv is adapter data, not scanned input.
+    owner: test-cli-maintainers

@@ -237,7 +237,7 @@ func TestQualityGate(t *testing.T) {
 func TestCoverageGateFailsWhenCoverageIsUnavailable(t *testing.T) {
 	rep := &model.Report{Test: model.TestReport{Summary: model.TestSummary{Total: 1, Passed: 1}}}
 	var stderr bytes.Buffer
-	if code := gateExitCode(rep, 80, 0, 0, false, false, &stderr); code != ExitTestFailure {
+	if code := gateExitCode(rep, gateThresholds{failUnder: 80}, &stderr); code != ExitTestFailure {
 		t.Fatalf("exit = %d, want %d; stderr: %s", code, ExitTestFailure, stderr.String())
 	}
 	if !bytes.Contains(stderr.Bytes(), []byte("coverage is unavailable")) {
@@ -422,7 +422,7 @@ func TestDiffCoverageGateRequiresBase(t *testing.T) {
 func TestDiffCoverageGateFailsWhenChangedSourceLacksLineEvidence(t *testing.T) {
 	rep := &model.Report{Quality: model.QualityReport{Changes: &model.ChangeAnalysis{SourceFilesChanged: 1, FilesWithoutCoverage: 1}}}
 	var stderr bytes.Buffer
-	if code := gateExitCode(rep, 0, 0, 80, false, false, &stderr); code != ExitTestFailure || !bytes.Contains(stderr.Bytes(), []byte("lack line-level coverage")) {
+	if code := gateExitCode(rep, gateThresholds{failDiffCoverage: 80}, &stderr); code != ExitTestFailure || !bytes.Contains(stderr.Bytes(), []byte("lack line-level coverage")) {
 		t.Fatalf("exit = %d; stderr: %s", code, stderr.String())
 	}
 }

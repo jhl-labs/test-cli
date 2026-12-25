@@ -1,0 +1,153 @@
+{
+  "score": 97,
+  "grade": "A",
+  "risk": "low",
+  "dimensions": [
+    {
+      "id": "reliability",
+      "name": "Test reliability",
+      "score": 100,
+      "weight": 35,
+      "detail": "12 passed, 0 failed, 0 errors"
+    },
+    {
+      "id": "line-coverage",
+      "name": "Line coverage",
+      "score": 95,
+      "weight": 30,
+      "detail": "95/100 executable lines covered"
+    },
+    {
+      "id": "branch-coverage",
+      "name": "Branch coverage",
+      "score": 90,
+      "weight": 10,
+      "detail": "9/10 branches covered"
+    },
+    {
+      "id": "test-hygiene",
+      "name": "Test hygiene",
+      "score": 100,
+      "weight": 15,
+      "detail": "0 skipped tests, 0 static test smells"
+    },
+    {
+      "id": "coverage-distribution",
+      "name": "Coverage distribution",
+      "score": 95,
+      "weight": 10,
+      "detail": "Equal-weight average across 1 covered files"
+    }
+  ],
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0
+  },
+  "findings": null,
+  "static": {
+    "sourceFiles": 0,
+    "testFiles": 0,
+    "sourceLines": 0,
+    "testLines": 0,
+    "testToSourceRatio": 0,
+    "unmappedSources": 0
+  },
+  "slowTests": [
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t0",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t1",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t2",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t3",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t4",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t5",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t6",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t7",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t8",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t9",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t10",
+      "status": "passed",
+      "durationMs": 5
+    },
+    {
+      "language": "go",
+      "suite": "s",
+      "name": "t11",
+      "status": "passed",
+      "durationMs": 5
+    }
+  ],
+  "coverageHotspots": [
+    {
+      "path": "a.go",
+      "language": "go",
+      "coveragePct": 95,
+      "uncoveredLines": 5,
+      "risk": "low"
+    }
+  ]
+}

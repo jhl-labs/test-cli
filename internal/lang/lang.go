@@ -6,10 +6,7 @@
 package lang
 
 import (
-	"os"
 	"path/filepath"
-	"regexp"
-	"sort"
 	"strings"
 )
 
@@ -128,36 +125,37 @@ func InferSourceLanguage(path string) string {
 // projects are dispatched to Maven or Gradle from their build markers instead
 // of unconditionally invoking Maven.
 func (a *Adapter) CommandsFor(root string) []Command {
-	if a.Name != "java" {
+	switch {
+	case a.Name != "java":
 		return a.Commands
+	case usesMaven(root):
+		return mavenCommands()
+	default:
+		return gradleCommands(gradleExecutable(root))
 	}
-	if exists(filepath.Join(root, "pom.xml")) {
-		// prepare-agent is required for a clean checkout; report alone only
-		// renders a pre-existing jacoco.exec file and can silently produce no
-		// coverage on first run.
-		return []Command{{Args: []string{"mvn", "-B", "-Dmaven.test.failure.ignore=true", "org.jacoco:jacoco-maven-plugin:prepare-agent", "test", "org.jacoco:jacoco-maven-plugin:report"}}}
-	}
-	gradle := gradleExecutable(root)
-	return []Command{{Args: []string{gradle, "--no-daemon", "--continue", "test", "jacocoTestReport"}}}
 }
 
 // CapabilityProbes returns the exact prerequisites for CommandsFor. Gradle's
 // JaCoCo report task is checked because an installed Gradle binary alone cannot
 // produce the artifact that test-cli promises to ingest.
 func (a *Adapter) CapabilityProbes(root string) []Probe {
-	if a.Name != "java" {
+	switch {
+	case a.Name != "java":
 		return a.Checks
-	}
-	if exists(filepath.Join(root, "pom.xml")) {
+	case usesMaven(root):
 		return []Probe{{Label: "Maven", Args: []string{"mvn", "--version"}}}
-	}
-	gradle := gradleExecutable(root)
-	return []Probe{
-		{Label: "Gradle", Args: []string{gradle, "--version"}},
-		{Label: "Gradle jacocoTestReport task", Args: []string{gradle, "--no-daemon", "tasks", "--all", "--console=plain"}, Contains: "jacocoTestReport"},
+	default:
+		return gradleProbes(gradleExecutable(root))
 	}
 }
 
+// usesMaven reports whether a JVM project is built with Maven. A pom.xml wins
+// over Gradle markers when both are present.
+func usesMaven(root string) bool {
+	return exists(filepath.Join(root, "pom.xml"))
+}
+
+// gradleExecutable prefers the project's Gradle wrapper over a system install.
 func gradleExecutable(root string) string {
 	if exists(filepath.Join(root, "gradlew")) {
 		return "./gradlew"
@@ -180,272 +178,4 @@ func (c Command) Render(out, root string) []string {
 		args[i] = a
 	}
 	return args
-}
-
-func pythonCoverageTarget(root string) string {
-	if target := pythonCoverageSourceFromPyproject(filepath.Join(root, "pyproject.toml")); target != "" {
-		return target
-	}
-	if target := pythonPackageFromPyproject(filepath.Join(root, "pyproject.toml"), root); target != "" {
-		return target
-	}
-	if target := pythonPackageFromSrc(root); target != "" {
-		return target
-	}
-	return "."
-}
-
-func pythonCoverageSourceFromPyproject(path string) string {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	block := tomlBlock(string(data), "tool.coverage.run")
-	if block == "" {
-		return ""
-	}
-	match := regexp.MustCompile(`(?m)^\s*source\s*=\s*\[([^\]]+)\]`).FindStringSubmatch(block)
-	if len(match) < 2 {
-		return ""
-	}
-	for raw := range strings.SplitSeq(match[1], ",") {
-		source := strings.Trim(strings.TrimSpace(raw), `"'`)
-		if source != "" && source != "." && source != "tests" && !strings.HasPrefix(source, "tests/") {
-			return source
-		}
-	}
-	return ""
-}
-
-func pythonPackageFromPyproject(path, root string) string {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	block := tomlBlock(string(data), "project")
-	if block == "" {
-		return ""
-	}
-	match := regexp.MustCompile(`(?m)^\s*name\s*=\s*["']([^"']+)["']`).FindStringSubmatch(block)
-	if len(match) < 2 {
-		return ""
-	}
-	name := strings.ReplaceAll(match[1], "-", "_")
-	if pythonPackageExists(root, name) {
-		return name
-	}
-	return ""
-}
-
-func pythonPackageFromSrc(root string) string {
-	src := filepath.Join(root, "src")
-	entries, err := os.ReadDir(src)
-	if err != nil {
-		return ""
-	}
-	var packages []string
-	for _, entry := range entries {
-		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
-			continue
-		}
-		if exists(filepath.Join(src, entry.Name(), "__init__.py")) {
-			packages = append(packages, entry.Name())
-		}
-	}
-	if len(packages) == 1 {
-		return packages[0]
-	}
-	return ""
-}
-
-func pythonPackageExists(root, name string) bool {
-	return exists(filepath.Join(root, "src", name, "__init__.py")) ||
-		exists(filepath.Join(root, name, "__init__.py"))
-}
-
-func tomlBlock(data, name string) string {
-	header := regexp.MustCompile(`(?m)^\s*\[` + regexp.QuoteMeta(name) + `\]\s*$`)
-	loc := header.FindStringIndex(data)
-	if loc == nil {
-		return ""
-	}
-	rest := data[loc[1]:]
-	next := regexp.MustCompile(`(?m)^\s*\[[^\]]+\]\s*$`).FindStringIndex(rest)
-	if next != nil {
-		rest = rest[:next[0]]
-	}
-	return rest
-}
-
-func exists(p string) bool {
-	_, err := os.Stat(p)
-	return err == nil
-}
-
-// globMatch checks a glob in the root directory and one level of subdirectories
-// (covers e.g. a *.csproj nested under src/).
-func globMatch(root, pattern string) bool {
-	if m, _ := filepath.Glob(filepath.Join(root, pattern)); len(m) > 0 {
-		return true
-	}
-	entries, err := os.ReadDir(root)
-	if err != nil {
-		return false
-	}
-	for _, e := range entries {
-		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
-			continue
-		}
-		if m, _ := filepath.Glob(filepath.Join(root, e.Name(), pattern)); len(m) > 0 {
-			return true
-		}
-	}
-	return false
-}
-
-// FindArtifacts resolves globs from the fresh raw output directory first. The
-// project root is only used as a fallback, which prevents stale root artifacts
-// from being combined with the current run. Excluded directories (normally the
-// rendered report output) are never considered during root fallback scans.
-func FindArtifacts(globs []string, out, root string, excluded ...string) []string {
-	if matches := findArtifactsIn(globs, out); len(matches) > 0 {
-		return matches
-	}
-	return findArtifactsIn(globs, root, excluded...)
-}
-
-func findArtifactsIn(globs []string, base string, excluded ...string) []string {
-	set := map[string]struct{}{}
-	add := func(m string) {
-		// Artifact discovery must not follow repository-controlled symlinks to
-		// files outside the analyzed project. Explicit --tests/--coverage paths
-		// remain available when a caller intentionally trusts such a path.
-		if fi, err := os.Lstat(m); err == nil && fi.Mode().IsRegular() && pathResolvedWithin(m, base) && !pathExcluded(m, excluded) {
-			set[m] = struct{}{}
-		}
-	}
-	for _, g := range globs {
-		if strings.Contains(g, "**") {
-			for _, m := range recursiveGlob(base, g, excluded...) {
-				add(m)
-			}
-			continue
-		}
-		matches, _ := filepath.Glob(filepath.Join(base, g))
-		for _, m := range matches {
-			add(m)
-		}
-	}
-	out2 := make([]string, 0, len(set))
-	for k := range set {
-		out2 = append(out2, k)
-	}
-	sort.Strings(out2)
-	return out2
-}
-
-// recursiveGlob matches a "**"-containing pattern by walking base and testing
-// each file's full base-relative path. A doublestar consumes zero or more path
-// segments; ordinary segments retain filepath.Match semantics.
-func recursiveGlob(base, pattern string, excluded ...string) []string {
-	pattern = strings.TrimPrefix(filepath.ToSlash(pattern), "./")
-	var matches []string
-	_ = filepath.WalkDir(base, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		if d.IsDir() {
-			if path != base && pathExcluded(path, excluded) {
-				return filepath.SkipDir
-			}
-			if path != base && artifactIgnoredDir(d.Name()) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		rel, relErr := filepath.Rel(base, path)
-		if relErr == nil && doublestarMatch(pattern, filepath.ToSlash(rel)) {
-			matches = append(matches, path)
-		}
-		return nil
-	})
-	return matches
-}
-
-func doublestarMatch(pattern, value string) bool {
-	patterns := strings.Split(strings.Trim(pattern, "/"), "/")
-	values := strings.Split(strings.Trim(value, "/"), "/")
-	type state struct{ pattern, value int }
-	seen := map[state]bool{}
-	var match func(int, int) bool
-	match = func(pi, vi int) bool {
-		if pi == len(patterns) {
-			return vi == len(values)
-		}
-		key := state{pi, vi}
-		if seen[key] {
-			return false
-		}
-		seen[key] = true
-		if patterns[pi] == "**" {
-			return match(pi+1, vi) || (vi < len(values) && match(pi, vi+1))
-		}
-		if vi >= len(values) {
-			return false
-		}
-		matched, err := filepath.Match(patterns[pi], values[vi])
-		return err == nil && matched && match(pi+1, vi+1)
-	}
-	return match(0, 0)
-}
-
-func artifactIgnoredDir(name string) bool {
-	switch strings.ToLower(name) {
-	case ".git", ".hg", ".svn", "node_modules", "vendor", "reports", "dist", "out", ".venv", "venv", ".tox", ".pytest_cache", ".mypy_cache":
-		return true
-	default:
-		return false
-	}
-}
-
-func pathExcluded(path string, excluded []string) bool {
-	abs, err := resolvedPath(path)
-	if err != nil {
-		return false
-	}
-	for _, dir := range excluded {
-		if dir == "" {
-			continue
-		}
-		ex, err := resolvedPath(dir)
-		if err != nil {
-			continue
-		}
-		rel, err := filepath.Rel(ex, abs)
-		if err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return true
-		}
-	}
-	return false
-}
-
-func pathResolvedWithin(path, base string) bool {
-	resolvedBase, err := resolvedPath(base)
-	if err != nil {
-		return false
-	}
-	resolvedCandidate, err := resolvedPath(path)
-	if err != nil {
-		return false
-	}
-	rel, err := filepath.Rel(resolvedBase, resolvedCandidate)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
-}
-
-func resolvedPath(path string) (string, error) {
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return "", err
-	}
-	return filepath.EvalSymlinks(abs)
 }

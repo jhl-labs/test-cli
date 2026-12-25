@@ -1,0 +1,181 @@
+[
+  {
+    "name": "example.com/z",
+    "language": "go",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "TestPass",
+        "classname": "example.com/z",
+        "status": "passed",
+        "durationMs": 250
+      },
+      {
+        "name": "TestFail",
+        "classname": "example.com/z",
+        "status": "failed",
+        "durationMs": 500,
+        "message": "x_test.go:9: boom",
+        "detail": "x_test.go:9: boom\n    more context"
+      },
+      {
+        "name": "TestSkip",
+        "classname": "example.com/z",
+        "status": "skipped",
+        "durationMs": 0,
+        "message": "x_test.go:12: not on this OS",
+        "detail": "x_test.go:12: not on this OS"
+      },
+      {
+        "name": "TestHang",
+        "classname": "example.com/z",
+        "status": "error",
+        "durationMs": 0,
+        "message": "test did not complete"
+      }
+    ]
+  },
+  {
+    "name": "example.com/a",
+    "language": "go",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "TestSilentFail",
+        "classname": "example.com/a",
+        "status": "passed",
+        "durationMs": 2
+      }
+    ]
+  },
+  {
+    "name": "example.com/crash",
+    "language": "go",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "[package]",
+        "classname": "example.com/crash",
+        "status": "error",
+        "durationMs": 0,
+        "message": "package test process failed",
+        "detail": "FAIL\nexit status 2"
+      }
+    ]
+  },
+  {
+    "name": "example.com/panic",
+    "language": "go",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "[package]",
+        "classname": "example.com/panic",
+        "status": "error",
+        "durationMs": 0,
+        "message": "panic: init exploded",
+        "detail": "panic: init exploded\ngoroutine 1 [running]:"
+      }
+    ]
+  },
+  {
+    "name": "example.com/broken",
+    "language": "go",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "[package]",
+        "classname": "example.com/broken",
+        "status": "error",
+        "durationMs": 0,
+        "message": "build failed: ./x_test.go:3:1: undefined: nope",
+        "detail": "# example.com/broken [example.com/broken.test]\n./x_test.go:3:1: undefined: nope"
+      }
+    ]
+  },
+  {
+    "name": "example.com/banner",
+    "language": "go",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "[package]",
+        "classname": "example.com/banner",
+        "status": "error",
+        "durationMs": 0,
+        "message": "build failed",
+        "detail": "# example.com/banner"
+      }
+    ]
+  },
+  {
+    "name": "example.com/nobuild",
+    "language": "go",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "[package]",
+        "classname": "example.com/nobuild",
+        "status": "error",
+        "durationMs": 0,
+        "message": "package test process failed"
+      }
+    ]
+  }
+]

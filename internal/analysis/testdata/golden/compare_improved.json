@@ -1,0 +1,43 @@
+{
+  "baselineGeneratedAt": "1970-01-01T00:04:10Z",
+  "regressed": false,
+  "score": {
+    "before": 87,
+    "after": 90,
+    "delta": 3
+  },
+  "tests": {
+    "before": 1,
+    "after": 1,
+    "delta": 0
+  },
+  "failures": {
+    "before": 0,
+    "after": 0,
+    "delta": 0
+  },
+  "durationMs": {
+    "before": 100,
+    "after": 100,
+    "delta": 0
+  },
+  "lineCoveragePct": {
+    "before": 70,
+    "after": 74.5,
+    "delta": 4.5
+  },
+  "branchCoveragePct": {
+    "before": 90,
+    "after": 100,
+    "delta": 10
+  },
+  "coverageImprovements": [
+    {
+      "path": "a.go",
+      "language": "go",
+      "beforePct": 90,
+      "afterPct": 99,
+      "deltaPct": 9
+    }
+  ]
+}

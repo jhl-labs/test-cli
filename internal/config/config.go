@@ -75,21 +75,9 @@ func Load(dir string) (Config, error) {
 		return cfg, err
 	}
 	for {
-		for _, name := range candidateNames {
-			p := filepath.Join(abs, name)
-			data, readErr := os.ReadFile(p)
-			if readErr == nil {
-				loaded, err := parse(data)
-				if err != nil {
-					return cfg, fmt.Errorf("parse %s: %w", p, err)
-				}
-				merge(&cfg, loaded)
-				cfg.Path = p
-				return cfg, nil
-			}
-			if !errors.Is(readErr, os.ErrNotExist) {
-				return cfg, fmt.Errorf("read %s: %w", p, readErr)
-			}
+		found, err := loadFromDir(&cfg, abs)
+		if found || err != nil {
+			return cfg, err
 		}
 		parent := filepath.Dir(abs)
 		if parent == abs {
@@ -97,6 +85,30 @@ func Load(dir string) (Config, error) {
 		}
 		abs = parent
 	}
+}
+
+// loadFromDir merges the first candidate config file present in dir into cfg
+// and reports whether one was found. A candidate that exists but cannot be
+// read or parsed is an error rather than a reason to keep searching.
+func loadFromDir(cfg *Config, dir string) (bool, error) {
+	for _, name := range candidateNames {
+		p := filepath.Join(dir, name)
+		data, readErr := os.ReadFile(p)
+		if errors.Is(readErr, os.ErrNotExist) {
+			continue
+		}
+		if readErr != nil {
+			return false, fmt.Errorf("read %s: %w", p, readErr)
+		}
+		loaded, err := parse(data)
+		if err != nil {
+			return false, fmt.Errorf("parse %s: %w", p, err)
+		}
+		merge(cfg, loaded)
+		cfg.Path = p
+		return true, nil
+	}
+	return false, nil
 }
 
 func parse(data []byte) (Config, error) {
@@ -116,45 +128,28 @@ func parse(data []byte) (Config, error) {
 // CLI profiles use this to avoid replacing a project's deliberate selection.
 func (c Config) HasExplicitFormats() bool { return c.formatsExplicit }
 
+// merge applies every setting the loaded file actually provides on top of
+// base; zero values (absent keys) keep the built-in default.
 func merge(base *Config, override Config) {
-	if override.OutputDir != "" {
-		base.OutputDir = override.OutputDir
-	}
-	if len(override.Formats) > 0 {
-		base.Formats = override.Formats
-	}
 	base.formatsExplicit = override.formatsExplicit
-	if len(override.Languages) > 0 {
-		base.Languages = override.Languages
-	}
-	if override.FailUnder > 0 {
-		base.FailUnder = override.FailUnder
-	}
-	if override.FailQuality > 0 {
-		base.FailQuality = override.FailQuality
-	}
-	if override.Baseline != "" {
-		base.Baseline = override.Baseline
-	}
-	if override.FailOnRegression {
-		base.FailOnRegression = true
-	}
-	if len(override.History) > 0 {
-		base.History = override.History
-	}
-	if override.FailOnFlaky {
-		base.FailOnFlaky = true
-	}
-	if override.DiffBase != "" {
-		base.DiffBase = override.DiffBase
-	}
-	if override.FailDiffCoverage > 0 {
-		base.FailDiffCoverage = override.FailDiffCoverage
-	}
-	if override.RiskChurnDays > 0 {
-		base.RiskChurnDays = override.RiskChurnDays
-	}
-	if len(override.Commands) > 0 {
-		base.Commands = override.Commands
+	overrideIf(&base.OutputDir, override.OutputDir, override.OutputDir != "")
+	overrideIf(&base.Formats, override.Formats, len(override.Formats) > 0)
+	overrideIf(&base.Languages, override.Languages, len(override.Languages) > 0)
+	overrideIf(&base.FailUnder, override.FailUnder, override.FailUnder > 0)
+	overrideIf(&base.FailQuality, override.FailQuality, override.FailQuality > 0)
+	overrideIf(&base.Baseline, override.Baseline, override.Baseline != "")
+	overrideIf(&base.FailOnRegression, true, override.FailOnRegression)
+	overrideIf(&base.History, override.History, len(override.History) > 0)
+	overrideIf(&base.FailOnFlaky, true, override.FailOnFlaky)
+	overrideIf(&base.DiffBase, override.DiffBase, override.DiffBase != "")
+	overrideIf(&base.FailDiffCoverage, override.FailDiffCoverage, override.FailDiffCoverage > 0)
+	overrideIf(&base.RiskChurnDays, override.RiskChurnDays, override.RiskChurnDays > 0)
+	overrideIf(&base.Commands, override.Commands, len(override.Commands) > 0)
+}
+
+// overrideIf replaces *dst with value when provided is true.
+func overrideIf[T any](dst *T, value T, provided bool) {
+	if provided {
+		*dst = value
 	}
 }

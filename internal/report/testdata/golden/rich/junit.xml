@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="test-cli" tests="33" failures="27" errors="1" skipped="1" time="3.703">
+  <testsuite name="anon" tests="1" failures="0" errors="0" skipped="0" time="0">
+    <testcase name="t" time="0"></testcase>
+  </testsuite>
+  <testsuite name="core" tests="30" failures="27" errors="1" skipped="1" time="1.5" language="go" file="src/app/core/a_test.go">
+    <testcase name="TestOK" classname="core" time="0.0125"></testcase>
+    <testcase name="TestSkip" time="0">
+      <skipped message="needs network"></skipped>
+    </testcase>
+    <testcase name="TestErr" time="0">
+      <error>panic: nil map</error>
+    </testcase>
+    <testcase name="Test|Pipe*" time="0">
+      <failure message="want `a` got &lt;b&gt;&#xA;second line éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé">trace &amp; more</failure>
+    </testcase>
+    <testcase name="TestBulk00" time="0">
+      <failure message="bulk failure 0"></failure>
+    </testcase>
+    <testcase name="TestBulk01" time="0.001">
+      <failure message="bulk failure 1"></failure>
+    </testcase>
+    <testcase name="TestBulk02" time="0.002">
+      <failure message="bulk failure 2"></failure>
+    </testcase>
+    <testcase name="TestBulk03" time="0.003">
+      <failure message="bulk failure 3"></failure>
+    </testcase>
+    <testcase name="TestBulk04" time="0.004">
+      <failure message="bulk failure 4"></failure>
+    </testcase>
+    <testcase name="TestBulk05" time="0.005">
+      <failure message="bulk failure 5"></failure>
+    </testcase>
+    <testcase name="TestBulk06" time="0.006">
+      <failure message="bulk failure 6"></failure>
+    </testcase>
+    <testcase name="TestBulk07" time="0.007">
+      <failure message="bulk failure 7"></failure>
+    </testcase>
+    <testcase name="TestBulk08" time="0.008">
+      <failure message="bulk failure 8"></failure>
+    </testcase>
+    <testcase name="TestBulk09" time="0.009">
+      <failure message="bulk failure 9"></failure>
+    </testcase>
+    <testcase name="TestBulk10" time="0.01">
+      <failure message="bulk failure 10"></failure>
+    </testcase>
+    <testcase name="TestBulk11" time="0.011">
+      <failure message="bulk failure 11"></failure>
+    </testcase>
+    <testcase name="TestBulk12" time="0.012">
+      <failure message="bulk failure 12"></failure>
+    </testcase>
+    <testcase name="TestBulk13" time="0.013">
+      <failure message="bulk failure 13"></failure>
+    </testcase>
+    <testcase name="TestBulk14" time="0.014">
+      <failure message="bulk failure 14"></failure>
+    </testcase>
+    <testcase name="TestBulk15" time="0.015">
+      <failure message="bulk failure 15"></failure>
+    </testcase>
+    <testcase name="TestBulk16" time="0.016">
+      <failure message="bulk failure 16"></failure>
+    </testcase>
+    <testcase name="TestBulk17" time="0.017">
+      <failure message="bulk failure 17"></failure>
+    </testcase>
+    <testcase name="TestBulk18" time="0.018">
+      <failure message="bulk failure 18"></failure>
+    </testcase>
+    <testcase name="TestBulk19" time="0.019">
+      <failure message="bulk failure 19"></failure>
+    </testcase>
+    <testcase name="TestBulk20" time="0.02">
+      <failure message="bulk failure 20"></failure>
+    </testcase>
+    <testcase name="TestBulk21" time="0.021">
+      <failure message="bulk failure 21"></failure>
+    </testcase>
+    <testcase name="TestBulk22" time="0.022">
+      <failure message="bulk failure 22"></failure>
+    </testcase>
+    <testcase name="TestBulk23" time="0.023">
+      <failure message="bulk failure 23"></failure>
+    </testcase>
+    <testcase name="TestBulk24" time="0.024">
+      <failure message="bulk failure 24"></failure>
+    </testcase>
+    <testcase name="TestBulk25" time="0.025">
+      <failure message="bulk failure 25"></failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="tests.test_b" tests="2" failures="0" errors="0" skipped="0" time="2.203" language="python">
+    <testcase name="test_one" time="2.2"></testcase>
+    <testcase name="test_two" time="0.003"></testcase>
+  </testsuite>
+</testsuites>

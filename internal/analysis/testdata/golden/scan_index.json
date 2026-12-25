@@ -1,0 +1,38 @@
+{
+  "files": [
+    "conftest.py",
+    "cs/Lonely.cs",
+    "cs/Svc.cs",
+    "cs/SvcTests.cs",
+    "cs/test/Helper.cs",
+    "jv/src/main/java/a/Peer.java",
+    "jv/src/main/java/a/Svc.java",
+    "jv/src/main/java/b/Far.kt",
+    "jv/src/test/java/a/SvcTest.java",
+    "jv/tests/FarTests.kt",
+    "pkg/__init__.py",
+    "pkg/core.py",
+    "pkg/orphan.py",
+    "pkg/perf_benchmark.py",
+    "pkg/util_test.py",
+    "rs/benches/b.rs",
+    "rs/src/decl.rs",
+    "rs/src/lib.rs",
+    "rs/src/plain.rs",
+    "rs/tests/it.rs",
+    "svc/decl.go",
+    "svc/large_test.go",
+    "svc/svc.go",
+    "svc/svc_test.go",
+    "tests/test_core.py",
+    "web/__tests__/widget.js",
+    "web/src/app.test.ts",
+    "web/src/app.ts",
+    "web/src/util.spec.tsx",
+    "web/src/util.tsx",
+    "web/src/widget/index.ts"
+  ],
+  "goMods": [
+    "svc"
+  ]
+}

@@ -1,0 +1,70 @@
+[
+  {
+    "path": "src/a.ts",
+    "language": "typescript",
+    "lines": {
+      "covered": 2,
+      "total": 3,
+      "pct": 0
+    },
+    "branches": {
+      "covered": 1,
+      "total": 3,
+      "pct": 0
+    },
+    "lineHits": [
+      {
+        "line": 1,
+        "hits": 3
+      },
+      {
+        "line": 2,
+        "hits": 0
+      },
+      {
+        "line": 5,
+        "hits": 2
+      }
+    ]
+  },
+  {
+    "path": "src/b.ts",
+    "language": "typescript",
+    "lines": {
+      "covered": 1,
+      "total": 1,
+      "pct": 0
+    },
+    "branches": {
+      "covered": 0,
+      "total": 0,
+      "pct": 0
+    },
+    "lineHits": [
+      {
+        "line": 7,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "path": "src/c.ts",
+    "language": "typescript",
+    "lines": {
+      "covered": 1,
+      "total": 1,
+      "pct": 0
+    },
+    "branches": {
+      "covered": 0,
+      "total": 0,
+      "pct": 0
+    },
+    "lineHits": [
+      {
+        "line": 2,
+        "hits": 5
+      }
+    ]
+  }
+]

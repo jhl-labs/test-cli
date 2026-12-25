@@ -15,9 +15,17 @@ import (
 // They are left empty in source so an explicit -ldflags value (even "dev") is
 // distinguishable from "not provided"; init resolves the fallbacks.
 var (
+	// Version is the release version, e.g. "v1.2.3"; "dev" when unknown.
 	Version string
-	Commit  string
-	Date    string
+	// Commit is the abbreviated VCS revision the binary was built from.
+	Commit string
+	// Date is the build (or commit) timestamp in RFC 3339 form.
+	Date string
+)
+
+const (
+	devVersion = "dev"     // Version placeholder for builds without release metadata
+	unknown    = "unknown" // Commit and Date placeholder
 )
 
 // init fills in metadata for binaries built without the release -ldflags
@@ -35,29 +43,33 @@ func resolve(version, commit, date string, info *debug.BuildInfo) (string, strin
 		if version == "" && info.Main.Version != "(devel)" {
 			version = info.Main.Version
 		}
-		for _, setting := range info.Settings {
-			switch setting.Key {
-			case "vcs.revision":
-				if commit == "" && len(setting.Value) >= 7 {
-					commit = setting.Value[:7]
-				}
-			case "vcs.time":
-				if date == "" {
-					date = setting.Value
-				}
-			}
+		commit, date = vcsFallbacks(commit, date, info.Settings)
+	}
+	return orDefault(version, devVersion), orDefault(commit, unknown), orDefault(date, unknown)
+}
+
+// vcsFallbacks fills a missing commit (abbreviated to 7 characters) and date
+// from the VCS settings the Go toolchain stamps into the binary.
+func vcsFallbacks(commit, date string, settings []debug.BuildSetting) (string, string) {
+	for _, setting := range settings {
+		switch {
+		case setting.Key == "vcs.revision" && commit == "" && len(setting.Value) >= commitAbbrevLen:
+			commit = setting.Value[:commitAbbrevLen]
+		case setting.Key == "vcs.time" && date == "":
+			date = setting.Value
 		}
 	}
-	if version == "" {
-		version = "dev"
+	return commit, date
+}
+
+// commitAbbrevLen is the length of the abbreviated commit hash.
+const commitAbbrevLen = 7
+
+func orDefault(value, fallback string) string {
+	if value == "" {
+		return fallback
 	}
-	if commit == "" {
-		commit = "unknown"
-	}
-	if date == "" {
-		date = "unknown"
-	}
-	return version, commit, date
+	return value
 }
 
 // Short returns just the semantic version, e.g. "v1.2.3" or "dev".
@@ -65,7 +77,7 @@ func Short() string { return Version }
 
 // Long returns the version with the embedded commit, e.g. "v1.2.3 (abc1234)".
 func Long() string {
-	if Commit == "" || Commit == "unknown" {
+	if Commit == "" || Commit == unknown {
 		return Version
 	}
 	return fmt.Sprintf("%s (%s)", Version, Commit)

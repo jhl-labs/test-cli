@@ -1,0 +1,8 @@
+{
+  "cs/Svc.cs": "cs/Svc.cs",
+  "empty.go": "",
+  "full.go": "",
+  "pkg/core.py": "pkg/core.py",
+  "svc/svc.go": "svc/svc.go",
+  "web/src/app.ts": "web/src/app.ts"
+}

@@ -1,0 +1,169 @@
+{
+  "score": 70,
+  "grade": "",
+  "risk": "high",
+  "dimensions": null,
+  "summary": {
+    "critical": 0,
+    "high": 3,
+    "medium": 3,
+    "low": 0,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "FLAKY-001",
+      "severity": "high",
+      "category": "flakiness",
+      "title": "Repeated pass/fail transitions",
+      "detail": "Tests changed between passing and failing states across at least three observed runs.",
+      "evidence": "1 flaky candidate(s) across 4 runs",
+      "recommendation": "Remove shared-state, timing, order, and environment sensitivity; keep the test quarantined only with an owner and expiry."
+    },
+    {
+      "id": "TEST-003",
+      "severity": "high",
+      "category": "",
+      "title": "kept",
+      "detail": "",
+      "recommendation": ""
+    },
+    {
+      "id": "TREND-001",
+      "severity": "high",
+      "category": "trend",
+      "title": "Line coverage is trending down",
+      "detail": "The least-squares trend and first-to-current movement both show declining coverage.",
+      "evidence": "-6.60 points/run; 90.0% → 70.0%",
+      "recommendation": "Stop baseline erosion and prioritize persistent file-level hotspots before adding broad low-value tests."
+    },
+    {
+      "id": "TREND-002",
+      "severity": "medium",
+      "category": "trend",
+      "title": "Quality score is trending down",
+      "detail": "Multiple QA dimensions are weakening across the observed run window.",
+      "evidence": "-6.50 score/run; 90 → 70",
+      "recommendation": "Inspect dimension history and recurring findings instead of accepting each small regression independently."
+    },
+    {
+      "id": "TREND-003",
+      "severity": "medium",
+      "category": "performance",
+      "title": "Test duration is trending up",
+      "detail": "The feedback loop is materially slower across the observed run window.",
+      "evidence": "1000 ms → 5000 ms (+4000 ms)",
+      "recommendation": "Use per-test duration history and current slow-test rankings to find accumulating setup or I/O cost."
+    },
+    {
+      "id": "TREND-004",
+      "severity": "medium",
+      "category": "trend",
+      "title": "Reported test count declined",
+      "detail": "A substantial part of the previously observed suite is no longer present in the report.",
+      "evidence": "40 → 20 tests",
+      "recommendation": "Confirm that tests were intentionally consolidated rather than excluded by discovery, filters, or focused-test markers."
+    }
+  ],
+  "static": {
+    "sourceFiles": 0,
+    "testFiles": 0,
+    "sourceLines": 0,
+    "testLines": 0,
+    "testToSourceRatio": 0,
+    "unmappedSources": 0
+  },
+  "history": {
+    "runs": 4,
+    "windowStart": "1970-01-01T00:01:40Z",
+    "windowEnd": "1970-01-01T00:06:40Z",
+    "qualityScore": {
+      "first": 90,
+      "last": 70,
+      "delta": -20,
+      "slope": -6.5,
+      "direction": "decreasing"
+    },
+    "lineCoveragePct": {
+      "first": 90,
+      "last": 70,
+      "delta": -20,
+      "slope": -6.6,
+      "direction": "decreasing"
+    },
+    "testDurationMs": {
+      "first": 1000,
+      "last": 5000,
+      "delta": 4000,
+      "slope": 1300,
+      "direction": "increasing"
+    },
+    "tests": {
+      "first": 40,
+      "last": 20,
+      "delta": -20,
+      "slope": -7.2,
+      "direction": "decreasing"
+    },
+    "failures": {
+      "first": 0,
+      "last": 0,
+      "delta": 0,
+      "slope": 0,
+      "direction": "stable"
+    },
+    "samples": [
+      {
+        "generatedAt": "1970-01-01T00:01:40Z",
+        "qualityScore": 90,
+        "lineCoveragePct": 90,
+        "tests": 40,
+        "failures": 0,
+        "durationMs": 1000
+      },
+      {
+        "generatedAt": "1970-01-01T00:03:20Z",
+        "qualityScore": 85,
+        "lineCoveragePct": 86,
+        "tests": 40,
+        "failures": 1,
+        "durationMs": 2000
+      },
+      {
+        "generatedAt": "1970-01-01T00:05:00Z",
+        "qualityScore": 80,
+        "lineCoveragePct": 80,
+        "tests": 28,
+        "failures": 1,
+        "durationMs": 3000
+      },
+      {
+        "generatedAt": "1970-01-01T00:06:40Z",
+        "qualityScore": 70,
+        "lineCoveragePct": 70,
+        "tests": 20,
+        "failures": 0,
+        "durationMs": 5000
+      }
+    ],
+    "flakyTests": [
+      {
+        "language": "go",
+        "suite": "suite",
+        "classname": "C",
+        "name": "wobbly",
+        "observations": 4,
+        "passed": 2,
+        "failed": 2,
+        "skipped": 0,
+        "flakeRatePct": 50,
+        "recentStatuses": [
+          "passed",
+          "error",
+          "failed",
+          "passed"
+        ]
+      }
+    ]
+  }
+}

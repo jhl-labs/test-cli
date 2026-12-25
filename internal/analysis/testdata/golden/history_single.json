@@ -1,0 +1,50 @@
+{
+  "runs": 1,
+  "windowStart": "1970-01-01T00:01:40Z",
+  "windowEnd": "1970-01-01T00:01:40Z",
+  "qualityScore": {
+    "first": 90,
+    "last": 90,
+    "delta": 0,
+    "slope": 0,
+    "direction": "stable"
+  },
+  "lineCoveragePct": {
+    "first": 90,
+    "last": 90,
+    "delta": 0,
+    "slope": 0,
+    "direction": "stable"
+  },
+  "testDurationMs": {
+    "first": 100,
+    "last": 100,
+    "delta": 0,
+    "slope": 0,
+    "direction": "stable"
+  },
+  "tests": {
+    "first": 10,
+    "last": 10,
+    "delta": 0,
+    "slope": 0,
+    "direction": "stable"
+  },
+  "failures": {
+    "first": 0,
+    "last": 0,
+    "delta": 0,
+    "slope": 0,
+    "direction": "stable"
+  },
+  "samples": [
+    {
+      "generatedAt": "1970-01-01T00:01:40Z",
+      "qualityScore": 90,
+      "lineCoveragePct": 90,
+      "tests": 10,
+      "failures": 0,
+      "durationMs": 100
+    }
+  ]
+}

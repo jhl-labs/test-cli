@@ -1,0 +1,315 @@
+{
+  "schema": "test-cli/report@2",
+  "toolVersion": "",
+  "generatedAt": "0001-01-01T00:00:00Z",
+  "root": "",
+  "languages": [
+    "csharp",
+    "go",
+    "python"
+  ],
+  "test": {
+    "summary": {
+      "total": 13,
+      "passed": 5,
+      "failed": 1,
+      "skipped": 2,
+      "errors": 5,
+      "durationMs": 54
+    },
+    "suites": [
+      {
+        "name": "empty",
+        "language": "go",
+        "durationMs": 0,
+        "summary": {
+          "total": 0,
+          "passed": 0,
+          "failed": 0,
+          "skipped": 0,
+          "errors": 0,
+          "durationMs": 0
+        },
+        "cases": null
+      },
+      {
+        "name": "inf",
+        "language": "go",
+        "durationMs": 4,
+        "summary": {
+          "total": 1,
+          "passed": 0,
+          "failed": 0,
+          "skipped": 1,
+          "errors": 0,
+          "durationMs": 4
+        },
+        "cases": [
+          {
+            "name": "a",
+            "status": "skipped",
+            "durationMs": 4
+          }
+        ]
+      },
+      {
+        "name": "alpha",
+        "language": "python",
+        "durationMs": 3,
+        "summary": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "errors": 0,
+          "durationMs": 3
+        },
+        "cases": [
+          {
+            "name": "a",
+            "status": "passed",
+            "durationMs": 3
+          }
+        ]
+      },
+      {
+        "name": "alpha",
+        "language": "python",
+        "durationMs": 0,
+        "summary": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "errors": 0,
+          "durationMs": 0
+        },
+        "cases": [
+          {
+            "name": "second-alpha-stays-after-first",
+            "status": "passed",
+            "durationMs": 0
+          }
+        ]
+      },
+      {
+        "name": "beta",
+        "language": "python",
+        "durationMs": 7,
+        "summary": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "errors": 0,
+          "durationMs": 7
+        },
+        "cases": [
+          {
+            "name": "a",
+            "status": "passed",
+            "durationMs": 7
+          }
+        ]
+      },
+      {
+        "name": "zeta",
+        "language": "python",
+        "durationMs": 40,
+        "summary": {
+          "total": 9,
+          "passed": 2,
+          "failed": 1,
+          "skipped": 1,
+          "errors": 5,
+          "durationMs": 3.5
+        },
+        "cases": [
+          {
+            "name": "p",
+            "status": "passed",
+            "durationMs": 1.5
+          },
+          {
+            "name": "f",
+            "status": "failed",
+            "durationMs": 2
+          },
+          {
+            "name": "s",
+            "status": "skipped",
+            "durationMs": 0
+          },
+          {
+            "name": "e",
+            "status": "error",
+            "durationMs": 0
+          },
+          {
+            "name": "inf",
+            "status": "passed",
+            "durationMs": 0
+          },
+          {
+            "name": "missing",
+            "status": "error",
+            "durationMs": 0,
+            "message": "test status was not reported"
+          },
+          {
+            "name": "bogus",
+            "status": "error",
+            "durationMs": 0,
+            "message": "unknown test status: flaky"
+          },
+          {
+            "name": "bogus-with-message",
+            "status": "error",
+            "durationMs": 0,
+            "message": "kept"
+          },
+          {
+            "name": "missing-with-message",
+            "status": "error",
+            "durationMs": 0,
+            "message": "kept too"
+          }
+        ]
+      }
+    ]
+  },
+  "coverage": {
+    "summary": {
+      "lines": {
+        "covered": 12,
+        "total": 19,
+        "pct": 63.1578947368421
+      },
+      "branches": {
+        "covered": 4,
+        "total": 9,
+        "pct": 44.44444444444444
+      }
+    },
+    "files": [
+      {
+        "path": "a/uninstrumented.py",
+        "lines": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        },
+        "branches": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        },
+        "lineHits": [
+          {
+            "line": 1,
+            "hits": -1
+          }
+        ]
+      },
+      {
+        "path": "broken/metrics.py",
+        "lines": {
+          "covered": 5,
+          "total": 5,
+          "pct": 100
+        },
+        "branches": {
+          "covered": 0,
+          "total": 3,
+          "pct": 0
+        }
+      },
+      {
+        "path": "broken/negative.py",
+        "lines": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        },
+        "branches": {
+          "covered": 0,
+          "total": 0,
+          "pct": 0
+        }
+      },
+      {
+        "path": "summary/only.py",
+        "language": "python",
+        "lines": {
+          "covered": 5,
+          "total": 10,
+          "pct": 50
+        },
+        "branches": {
+          "covered": 1,
+          "total": 2,
+          "pct": 50
+        }
+      },
+      {
+        "path": "z/file.go",
+        "relPath": "rel/z/file.go",
+        "language": "go",
+        "lines": {
+          "covered": 2,
+          "total": 4,
+          "pct": 50
+        },
+        "branches": {
+          "covered": 3,
+          "total": 4,
+          "pct": 75
+        },
+        "lineHits": [
+          {
+            "line": 1,
+            "hits": 2
+          },
+          {
+            "line": 3,
+            "hits": 4
+          },
+          {
+            "line": 5,
+            "hits": 0
+          },
+          {
+            "line": 8,
+            "hits": 0
+          },
+          {
+            "line": 9,
+            "hits": -1
+          }
+        ]
+      }
+    ]
+  },
+  "quality": {
+    "score": 0,
+    "grade": "",
+    "risk": "",
+    "dimensions": null,
+    "summary": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "findings": null,
+    "static": {
+      "sourceFiles": 0,
+      "testFiles": 0,
+      "sourceLines": 0,
+      "testLines": 0,
+      "testToSourceRatio": 0,
+      "unmappedSources": 0
+    }
+  }
+}

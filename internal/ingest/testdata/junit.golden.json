@@ -1,0 +1,149 @@
+[
+  {
+    "name": "root",
+    "language": "python",
+    "durationMs": 2500,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "loose",
+        "classname": "Loose",
+        "status": "passed",
+        "durationMs": 250
+      }
+    ]
+  },
+  {
+    "name": "outer",
+    "language": "python",
+    "file": "outer_test.py",
+    "durationMs": 1500,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "ok",
+        "classname": "C",
+        "status": "passed",
+        "durationMs": 1
+      },
+      {
+        "name": "err-and-fail",
+        "classname": "C",
+        "status": "error",
+        "durationMs": 0,
+        "message": "kaboom",
+        "detail": "trace line 1\n  trace line 2"
+      },
+      {
+        "name": "fail-body-only",
+        "status": "failed",
+        "durationMs": 0,
+        "message": "AssertionError: first line",
+        "detail": "AssertionError: first line\nsecond line"
+      },
+      {
+        "name": "fail-single-line",
+        "status": "failed",
+        "durationMs": 0,
+        "message": "just one line",
+        "detail": "just one line"
+      },
+      {
+        "name": "fail-empty",
+        "status": "failed",
+        "durationMs": 0
+      },
+      {
+        "name": "skip-msg",
+        "status": "skipped",
+        "durationMs": 0,
+        "message": "not today"
+      },
+      {
+        "name": "skip-bare",
+        "status": "skipped",
+        "durationMs": 0
+      }
+    ]
+  },
+  {
+    "name": "inner",
+    "language": "python",
+    "file": "inner_test.py",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "deep",
+        "status": "passed",
+        "durationMs": 0
+      },
+      {
+        "name": "deeper",
+        "status": "passed",
+        "durationMs": 0
+      }
+    ]
+  },
+  {
+    "name": "tests",
+    "language": "python",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "unnamed-suite-case",
+        "status": "passed",
+        "durationMs": 0
+      }
+    ]
+  },
+  {
+    "name": "leaf",
+    "language": "python",
+    "durationMs": 0,
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 0
+    },
+    "cases": [
+      {
+        "name": "leaf-case",
+        "status": "passed",
+        "durationMs": 0
+      }
+    ]
+  }
+]

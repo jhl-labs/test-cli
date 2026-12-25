@@ -1,0 +1,5 @@
+test-cli v9.9.9-golden
+root: /repo
+result: NO TESTS
+quality: 0/100 (grade F, critical risk; findings 0 critical, 0 high, 0 medium)
+tests: 0 (passed 0, failed 0, errors 0, skipped 0) in 0.00s

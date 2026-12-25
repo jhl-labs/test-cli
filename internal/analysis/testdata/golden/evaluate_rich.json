@@ -1,0 +1,366 @@
+{
+  "score": 39,
+  "grade": "F",
+  "risk": "critical",
+  "dimensions": [
+    {
+      "id": "reliability",
+      "name": "Test reliability",
+      "score": 35,
+      "weight": 35,
+      "detail": "4 passed, 1 failed, 1 errors"
+    },
+    {
+      "id": "line-coverage",
+      "name": "Line coverage",
+      "score": 53,
+      "weight": 30,
+      "detail": "215/405 executable lines covered"
+    },
+    {
+      "id": "branch-coverage",
+      "name": "Branch coverage",
+      "score": 10,
+      "weight": 10,
+      "detail": "1/10 branches covered"
+    },
+    {
+      "id": "test-hygiene",
+      "name": "Test hygiene",
+      "score": 21,
+      "weight": 15,
+      "detail": "3 skipped tests, 6 static test smells"
+    },
+    {
+      "id": "coverage-distribution",
+      "name": "Coverage distribution",
+      "score": 62,
+      "weight": 10,
+      "detail": "Equal-weight average across 5 covered files"
+    }
+  ],
+  "summary": {
+    "critical": 3,
+    "high": 4,
+    "medium": 10,
+    "low": 2,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "REG-001",
+      "severity": "critical",
+      "category": "",
+      "title": "kept regression",
+      "detail": "",
+      "recommendation": ""
+    },
+    {
+      "id": "TEST-002",
+      "severity": "critical",
+      "category": "reliability",
+      "title": "Test execution errors",
+      "detail": "Tests could not complete normally, so the run is not a reliable quality signal.",
+      "evidence": "1 error(s)",
+      "recommendation": "Fix setup, fixture, or environment errors before interpreting other quality metrics."
+    },
+    {
+      "id": "TEST-003",
+      "severity": "critical",
+      "category": "reliability",
+      "title": "Failing tests",
+      "detail": "Expected behavior is contradicted by the current test run.",
+      "evidence": "1 failed of 9 total",
+      "recommendation": "Start with the failure details and fix deterministic failures before expanding coverage."
+    },
+    {
+      "id": "COV-002",
+      "severity": "high",
+      "category": "coverage",
+      "title": "Line coverage below the recommended target",
+      "detail": "A material share of executable lines was not exercised.",
+      "evidence": "53.1% (215/405)",
+      "recommendation": "Prioritize tests for the coverage hotspots with the most uncovered lines, then enforce a non-decreasing CI gate."
+    },
+    {
+      "id": "COV-005",
+      "severity": "high",
+      "category": "risk",
+      "title": "Coverage risk is concentrated",
+      "detail": "Low-covered files with many uncovered lines create disproportionate regression risk.",
+      "evidence": "2 high-risk file(s)",
+      "recommendation": "Start with the first high-risk files in the coverage risk map; test public behavior and failure paths before small utilities."
+    },
+    {
+      "id": "STATIC-003",
+      "severity": "high",
+      "category": "static-analysis",
+      "title": "Focused tests are committed",
+      "detail": "Portable source heuristics found a test-maintainability risk.",
+      "evidence": "1 occurrence(s); see quality.static.smells",
+      "recommendation": "Remove .only/fdescribe/fit markers so the full suite cannot be accidentally narrowed."
+    },
+    {
+      "id": "TEST-004",
+      "severity": "high",
+      "category": "hygiene",
+      "title": "High skipped-test ratio",
+      "detail": "Skipped tests reduce the behavior actually checked by this run.",
+      "evidence": "3/9 skipped (33.3%)",
+      "recommendation": "Review every skip, record an owner/reason, and fail CI on expired temporary skips."
+    },
+    {
+      "id": "CHG-003",
+      "severity": "medium",
+      "category": "",
+      "title": "kept change",
+      "detail": "",
+      "recommendation": ""
+    },
+    {
+      "id": "COV-004",
+      "severity": "medium",
+      "category": "coverage",
+      "title": "Low branch coverage",
+      "detail": "Conditional behavior has less exercise than the recommended diagnostic baseline.",
+      "evidence": "10.0% (1/10)",
+      "recommendation": "Add boundary, negative, and alternate-path tests around uncovered decisions."
+    },
+    {
+      "id": "FLAKY-001",
+      "severity": "medium",
+      "category": "",
+      "title": "kept flaky",
+      "detail": "",
+      "recommendation": ""
+    },
+    {
+      "id": "PERF-001",
+      "severity": "medium",
+      "category": "performance",
+      "title": "Slow-test outliers",
+      "detail": "A small set of tests is materially slower than the run's typical test and can lengthen feedback loops.",
+      "evidence": "1 test(s) slower than 1000 ms",
+      "recommendation": "Inspect setup and I/O in the ranked slow tests; keep integration behavior explicit rather than silently slowing unit suites."
+    },
+    {
+      "id": "STATIC-002",
+      "severity": "medium",
+      "category": "test-design",
+      "title": "Low test-code density",
+      "detail": "The amount of test code is small relative to production code; this is a prioritization signal, not a coverage substitute.",
+      "evidence": "0.05 test/source LOC ratio",
+      "recommendation": "Review the coverage risk map and add focused tests around high-change or high-impact behavior."
+    },
+    {
+      "id": "STATIC-004",
+      "severity": "medium",
+      "category": "static-analysis",
+      "title": "Disabled tests are present",
+      "detail": "Portable source heuristics found a test-maintainability risk.",
+      "evidence": "2 occurrence(s); see quality.static.smells",
+      "recommendation": "Give every disabled test a reason and expiry, or restore/remove it."
+    },
+    {
+      "id": "STATIC-005",
+      "severity": "medium",
+      "category": "static-analysis",
+      "title": "Hard waits in tests",
+      "detail": "Portable source heuristics found a test-maintainability risk.",
+      "evidence": "1 occurrence(s); see quality.static.smells",
+      "recommendation": "Replace fixed sleeps/delays with deterministic clocks, events, polling, or explicit synchronization."
+    },
+    {
+      "id": "STATIC-007",
+      "severity": "medium",
+      "category": "test-design",
+      "title": "Source files without mapped tests",
+      "detail": "Heuristic name/import mapping found production source files that no test file appears to exercise.",
+      "evidence": "2 unmapped source file(s); see quality.static.testMappings",
+      "recommendation": "Add conventionally named tests for the unmapped files, starting with any that also appear in report.risk."
+    },
+    {
+      "id": "STATIC-008",
+      "severity": "medium",
+      "category": "test-design",
+      "title": "Smoke-only tests without assertions",
+      "detail": "A large share of mapped test files execute code without asserting on behavior, so coverage overstates verification.",
+      "evidence": "1 of 2 mapped source file(s) have tests with zero assertions",
+      "recommendation": "Add assertions on observable behavior to the zero-assertion tests; execution without verification catches only crashes."
+    },
+    {
+      "id": "TREND-002",
+      "severity": "medium",
+      "category": "",
+      "title": "kept trend",
+      "detail": "",
+      "recommendation": ""
+    },
+    {
+      "id": "STATIC-006",
+      "severity": "low",
+      "category": "static-analysis",
+      "title": "Very large test files",
+      "detail": "Portable source heuristics found a test-maintainability risk.",
+      "evidence": "1 occurrence(s); see quality.static.smells",
+      "recommendation": "Split large test files by behavior or fixture scope to improve ownership and diagnosis."
+    },
+    {
+      "id": "STATIC-009",
+      "severity": "low",
+      "category": "test-design",
+      "title": "Low assertion density",
+      "detail": "Tests average fewer than one detected assertion each; weak assertions limit mutation resistance.",
+      "evidence": "4 assertion(s) across 12 test function(s)",
+      "recommendation": "Strengthen tests around core behavior with explicit expected-value assertions."
+    }
+  ],
+  "static": {
+    "sourceFiles": 4,
+    "testFiles": 0,
+    "sourceLines": 400,
+    "testLines": 20,
+    "testToSourceRatio": 0.05,
+    "smells": [
+      {
+        "rule": "focused-test",
+        "severity": "high",
+        "path": "a.test.ts",
+        "line": 1,
+        "message": ""
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "a.test.ts",
+        "line": 2,
+        "message": ""
+      },
+      {
+        "rule": "disabled-test",
+        "severity": "medium",
+        "path": "a.test.ts",
+        "line": 3,
+        "message": ""
+      },
+      {
+        "rule": "hard-wait",
+        "severity": "medium",
+        "path": "a.test.ts",
+        "line": 4,
+        "message": ""
+      },
+      {
+        "rule": "large-test-file",
+        "severity": "low",
+        "path": "b_test.go",
+        "line": 1,
+        "message": ""
+      },
+      {
+        "rule": "unknown-rule",
+        "severity": "low",
+        "path": "b_test.go",
+        "line": 2,
+        "message": ""
+      }
+    ],
+    "testMappings": [
+      {
+        "sourcePath": "a.ts",
+        "language": "typescript",
+        "assertionCount": 0,
+        "testFuncCount": 0,
+        "heuristic": false
+      },
+      {
+        "sourcePath": "b.go",
+        "language": "go",
+        "testPaths": [
+          "b_test.go"
+        ],
+        "assertionCount": 0,
+        "testFuncCount": 6,
+        "heuristic": false
+      },
+      {
+        "sourcePath": "c.go",
+        "language": "go",
+        "testPaths": [
+          "c_test.go"
+        ],
+        "assertionCount": 4,
+        "testFuncCount": 6,
+        "heuristic": false
+      }
+    ],
+    "unmappedSources": 2
+  },
+  "slowTests": [
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "slow",
+      "status": "passed",
+      "durationMs": 5000
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "bad",
+      "status": "failed",
+      "durationMs": 20
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "ok-2",
+      "status": "passed",
+      "durationMs": 12
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "ok-3",
+      "status": "passed",
+      "durationMs": 11
+    },
+    {
+      "language": "go",
+      "suite": "suite",
+      "name": "ok-1",
+      "status": "passed",
+      "durationMs": 10
+    }
+  ],
+  "coverageHotspots": [
+    {
+      "path": "svc/svc.go",
+      "language": "go",
+      "coveragePct": 10,
+      "uncoveredLines": 90,
+      "risk": "high"
+    },
+    {
+      "path": "cs/Svc.cs",
+      "language": "csharp",
+      "coveragePct": 40,
+      "uncoveredLines": 60,
+      "risk": "high"
+    },
+    {
+      "path": "pkg/core.py",
+      "language": "python",
+      "coveragePct": 70,
+      "uncoveredLines": 30,
+      "risk": "medium"
+    },
+    {
+      "path": "web/src/app.ts",
+      "language": "typescript",
+      "coveragePct": 90,
+      "uncoveredLines": 10,
+      "risk": "low"
+    }
+  ]
+}
